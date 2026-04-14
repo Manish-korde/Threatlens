@@ -1,250 +1,253 @@
 "use client";
-import { motion } from "framer-motion";
 import Link from "next/link";
-import HeroSection from "./components/HeroSection";
-import Card from "./components/Card";
+import { motion } from "motion/react";
 import Footer from "./components/Footer";
 
-const fadeUp = (d = 0) => ({
-  initial: { opacity: 0, y: 28 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.15 },
-  transition: { duration: 0.55, delay: d, ease: "easeOut" },
-});
-
-/* ---- data ---- */
-
-const features = [
+const FEATURES = [
   {
-    title: "Vulnerability Classification",
-    desc: "Classify buffer overflows, SQL injection, XSS, and 15+ vulnerability types from raw CVE text using deep learning.",
-    tags: ["Buffer Overflow", "SQL Injection", "XSS", "RCE"],
-    icon: "M12 2L3 7v5c0 5 4 9.6 9 10 5-.4 9-5 9-10V7l-9-5z",
+    title: "Multi-task Classification",
+    body: "A shared encoder with three heads predicts vulnerability type, CVSS severity, and CWE category in a single pass.",
   },
   {
-    title: "CVSS Severity Prediction",
-    desc: "Predict CVSS v3.1 severity scores — Critical, High, Medium, Low — directly from vulnerability descriptions.",
-    tags: ["Critical", "High", "Medium", "Low"],
-    icon: "M22 12H18L15 21L9 3L6 12H2",
+    title: "Retrieval over real NVD",
+    body: "Every query is compared against ~126k parsed CVE records from the NIST NVD 2.0 JSON feed using a TF-IDF index.",
   },
   {
-    title: "CWE Category Mapping",
-    desc: "Map vulnerabilities to CWE identifiers for standardized weakness classification and remediation planning.",
-    tags: ["CWE-79", "CWE-89", "CWE-120", "CWE-416"],
-    icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    title: "Pluggable encoders",
+    body: "LSTM, CNN, and BERT encoders sit behind the same multi-task wrapper so you can swap architectures without touching the pipeline.",
   },
 ];
 
-const pipeline = [
-  { step: "01", title: "Data Ingestion",     desc: "Retrieve CVE records from the NVD REST API — descriptions, CVSS metrics, CWE identifiers, and CPE data." },
-  { step: "02", title: "Text Preprocessing", desc: "HTML stripping, special-character normalisation, lowercasing, stop-word removal, and domain-aware lemmatisation." },
-  { step: "03", title: "Tokenization",       desc: "WordPiece tokenizer for BERT (512 max tokens) and custom word-level tokenizer with GloVe-300d embeddings for LSTM & CNN." },
-  { step: "04", title: "Model Training",     desc: "Multi-task learning with shared encoder, task-specific heads, class-weighted loss, SMOTE oversampling, and early stopping." },
-  { step: "05", title: "Evaluation",         desc: "Macro-averaged F1, precision, recall, AUC-ROC, confusion matrices, and McNemar's significance test across all tasks." },
-  { step: "06", title: "Deployment",         desc: "FastAPI REST endpoint, Redis caching, model quantization, and a React-based analyst dashboard for real-time triage." },
+const STEPS = [
+  { num: "01", title: "Parse", body: "Load yearly nvdcve-2.0-*.json files into a unified record schema." },
+  { num: "02", title: "Preprocess", body: "Clean, tokenize, and encode descriptions with rule-based labels." },
+  { num: "03", title: "Train", body: "Fit a multi-task model with class-weighted cross-entropy." },
+  { num: "04", title: "Serve", body: "FastAPI exposes /analyze and /stats — both power the Next.js UI." },
 ];
 
-const models = [
-  { name: "LSTM", f1: "85.9%", params: "2.4 M", desc: "Bidirectional LSTM captures sequential dependencies in CVE text with attention-weighted context vectors.", color: "#999" },
-  { name: "CNN",  f1: "88.1%", params: "3.1 M", desc: "Parallel convolutional filters (2/3/4-gram) extract local n-gram patterns from vulnerability descriptions.", color: "#f59e0b" },
-  { name: "BERT", f1: "94.7%", params: "110 M", desc: "Fine-tuned bert-base-uncased with discriminative learning rates and multi-task classification heads.", color: "#db0000", best: true },
-];
+const CARD = {
+  padding: 28,
+  background: "linear-gradient(180deg, #141414 0%, #0c0c0c 100%)",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: 16,
+  boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
+};
 
-const techStack = ["Python", "TensorFlow", "Keras", "HuggingFace", "FastAPI", "Next.js"];
-
-/* ===================================================================
-   PAGE
-   =================================================================== */
-
-export default function Home() {
+export default function LandingPage() {
   return (
     <>
-      <HeroSection />
+      {/* Hero */}
+      <section
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "120px 32px 80px",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: "-20%",
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: 900,
+            height: 600,
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle, rgba(219,0,0,0.12), transparent 70%)",
+            pointerEvents: "none",
+          }}
+        />
 
-      <hr className="section-divide" />
-
-      {/* ========================
-          CORE CAPABILITIES
-          ======================== */}
-      <section className="section-pad">
-        <div className="page-w">
-          <motion.div className="section-header" {...fadeUp()}>
-            <span className="badge-pill">CORE CAPABILITIES</span>
-            <h2>Multi-Task Deep Learning Pipeline</h2>
-            <p className="text-body text-muted" style={{ maxWidth: 640, margin: "0 auto" }}>
-              Three classification tasks solved simultaneously through a shared
-              encoder architecture, enabling holistic vulnerability assessment in
-              a single forward pass.
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3" style={{ gap: 20 }}>
-            {features.map((f, i) => (
-              <Card
-                key={f.title}
-                title={f.title}
-                subtitle={f.desc}
-                delay={i * 0.1}
-                icon={
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d={f.icon} stroke="#db0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                }
-              >
-                <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
-                  {f.tags.map((t) => (
-                    <span key={t} className="text-small text-muted"
-                      style={{ padding: "4px 10px", borderRadius: 8, background: "rgba(255,255,255,.04)" }}>
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <hr className="section-divide" />
-
-      {/* ========================
-          HOW IT WORKS
-          ======================== */}
-      <section className="section-pad">
-        <div className="page-w">
-          <motion.div className="section-header" {...fadeUp()}>
-            <span className="badge-pill">HOW IT WORKS</span>
-            <h2>End-to-End Pipeline</h2>
-            <p className="text-body text-muted" style={{ maxWidth: 560, margin: "0 auto" }}>
-              From raw NVD JSON to structured threat intelligence in six stages.
-            </p>
-          </motion.div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3" style={{ gap: 20 }}>
-            {pipeline.map((p, i) => (
-              <motion.div
-                key={p.step}
-                className="glass-card card-inner"
-                {...fadeUp(i * 0.07)}
-                whileHover={{ scale: 1.03 }}
-              >
-                <div className="card-step">{p.step}</div>
-                <div className="card-title">{p.title}</div>
-                <div className="card-desc">{p.desc}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <hr className="section-divide" />
-
-      {/* ========================
-          MODEL COMPARISON
-          ======================== */}
-      <section className="section-pad">
-        <div className="page-w">
-          <motion.div className="section-header" {...fadeUp()}>
-            <span className="badge-pill">DEEP LEARNING MODELS</span>
-            <h2>Three Architectures, One Mission</h2>
-            <p className="text-body text-muted" style={{ maxWidth: 600, margin: "0 auto" }}>
-              Comparing LSTM, CNN, and BERT for multi-task vulnerability analysis
-              on 25,000+ CVE descriptions.
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3" style={{ gap: 20 }}>
-            {models.map((m, i) => (
-              <motion.div
-                key={m.name}
-                className="glass-card relative"
-                style={{
-                  padding: 28,
-                  ...(m.best ? { borderColor: "rgba(219,0,0,.35)" } : {}),
-                }}
-                {...fadeUp(i * 0.1)}
-                whileHover={{ scale: 1.03 }}
-              >
-                {m.best && (
-                  <span className="absolute badge-pill" style={{ top: 16, right: 16, fontSize: 11, padding: "4px 12px" }}>
-                    Best
-                  </span>
-                )}
-
-                <h3 style={{ color: m.color, marginBottom: 8 }}>{m.name}</h3>
-                <p className="text-body text-muted" style={{ marginBottom: 20 }}>{m.desc}</p>
-
-                <div className="flex justify-between" style={{ paddingTop: 20, borderTop: "1px solid rgba(255,255,255,.06)" }}>
-                  <div>
-                    <div className="text-label text-muted" style={{ marginBottom: 4 }}>F1-Score</div>
-                    <div className="font-bold" style={{ fontSize: 22, color: m.color }}>{m.f1}</div>
-                  </div>
-                  <div>
-                    <div className="text-label text-muted" style={{ marginBottom: 4 }}>Params</div>
-                    <div className="font-bold" style={{ fontSize: 22 }}>{m.params}</div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <hr className="section-divide" />
-
-      {/* ========================
-          TECH STACK
-          ======================== */}
-      <section className="section-pad">
-        <div className="page-w">
-          <motion.div className="section-header" {...fadeUp()}>
-            <span className="badge-pill">TECHNOLOGY</span>
-            <h2>Built With</h2>
-          </motion.div>
-
-          <motion.div
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"
-            style={{ gap: 16 }}
-            {...fadeUp(0.1)}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          style={{
+            width: "100%",
+            maxWidth: 920,
+            textAlign: "center",
+            position: "relative",
+            zIndex: 1,
+          }}
+        >
+          <span
+            style={{
+              display: "inline-block",
+              padding: "6px 14px",
+              borderRadius: 999,
+              fontSize: 12,
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "#db0000",
+              background: "rgba(219,0,0,0.08)",
+              border: "1px solid rgba(219,0,0,0.25)",
+              marginBottom: 24,
+            }}
           >
-            {techStack.map((t) => (
+            Applied Deep Learning · NLP · Threat Intel
+          </span>
+
+          <h1 style={{ marginBottom: 20 }}>
+            Automating CVE triage with{" "}
+            <span className="gradient-red">deep learning</span>
+          </h1>
+
+          <p
+            style={{
+              fontSize: 18,
+              maxWidth: 680,
+              margin: "0 auto 40px",
+              color: "#b0b0b0",
+              lineHeight: 1.65,
+            }}
+          >
+            ThreatLens reads plain-English vulnerability descriptions and
+            classifies them by type, severity, and CWE category — using a
+            multi-task model trained on real NVD data plus a TF-IDF retrieval
+            index over the whole corpus.
+          </p>
+
+          <div
+            style={{
+              display: "flex",
+              gap: 14,
+              justifyContent: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <Link
+              href="/analyze"
+              style={{
+                padding: "14px 28px",
+                borderRadius: 12,
+                background: "#db0000",
+                color: "#fff",
+                fontWeight: 700,
+                fontSize: 15,
+                boxShadow: "0 0 30px rgba(219,0,0,0.35)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              Try the Analyzer →
+            </Link>
+            <Link
+              href="/dashboard"
+              style={{
+                padding: "14px 28px",
+                borderRadius: 12,
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                color: "#fff",
+                fontWeight: 700,
+                fontSize: 15,
+              }}
+            >
+              View Dashboard
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Features */}
+      <section
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          padding: "40px 32px",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 1200 }}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
+            <h2>What it does</h2>
+            <p style={{ marginTop: 12, fontSize: 16 }}>
+              Three things working together — a model, a retrieval index, and a
+              thin API.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+              gap: 20,
+            }}
+          >
+            {FEATURES.map((f, i) => (
               <motion.div
-                key={t}
-                className="glass-card text-center"
-                style={{ padding: "20px 16px" }}
-                whileHover={{ scale: 1.06, borderColor: "rgba(219,0,0,.4)" }}
+                key={f.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.45, delay: i * 0.08 }}
+                data-card
+                style={CARD}
               >
-                <p className="text-body font-semibold text-white">{t}</p>
+                <h3 style={{ fontSize: 18, marginBottom: 10 }}>{f.title}</h3>
+                <p style={{ fontSize: 14, lineHeight: 1.65 }}>{f.body}</p>
               </motion.div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <hr className="section-divide" />
-
-      {/* ========================
-          CTA
-          ======================== */}
-      <section className="section-pad" style={{ position: "relative" }}>
-        <div style={{
-          position: "absolute", inset: 0, pointerEvents: "none",
-          background: "radial-gradient(ellipse at center, rgba(219,0,0,.06), transparent 70%)",
-        }} />
-        <div className="page-w text-center relative" style={{ zIndex: 1 }}>
-          <motion.div {...fadeUp()}>
-            <h2 style={{ marginBottom: 16 }}>Ready to analyze vulnerabilities?</h2>
-            <p className="text-body text-muted" style={{ maxWidth: 580, margin: "0 auto 40px" }}>
-              Paste any CVE description and get instant multi-task classification
-              powered by our deep learning pipeline.
+      {/* Pipeline steps */}
+      <section
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          padding: "80px 32px 40px",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 1200 }}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
+            <h2>The Pipeline</h2>
+            <p style={{ marginTop: 12, fontSize: 16 }}>
+              Four stages — from raw NVD JSON to a live analyzer.
             </p>
-            <Link href="/analyze" className="btn-primary" style={{ fontSize: 16, padding: "16px 40px" }}>
-              Start Analyzing
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M5 12h14m0 0l-7-7m7 7l-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </Link>
-          </motion.div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+              gap: 20,
+            }}
+          >
+            {STEPS.map((s, i) => (
+              <motion.div
+                key={s.num}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.45, delay: i * 0.08 }}
+                data-card
+                style={CARD}
+              >
+                <div
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                    color: "#db0000",
+                    marginBottom: 8,
+                  }}
+                >
+                  {s.num}
+                </div>
+                <h3 style={{ fontSize: 18, marginBottom: 10 }}>{s.title}</h3>
+                <p style={{ fontSize: 14, lineHeight: 1.65 }}>{s.body}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
 

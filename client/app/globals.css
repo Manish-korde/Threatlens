@@ -1,434 +1,109 @@
 @import "tailwindcss";
+@source "./**/*.{js,jsx,ts,tsx}";
 
 /* ================================================================
-   THEME — Netflix-inspired dark
-   Palette: #db0000  #000000  #ffffff  #564d4d  #831010
+   Base reset + typography
    ================================================================ */
 
-@theme inline {
-  --color-primary: #db0000;
-  --color-primary-deep: #831010;
-  --color-dark: #000000;
-  --color-dark-gray: #564d4d;
-  --color-light: #ffffff;
-  --color-background: #000000;
-  --color-foreground: #ffffff;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-/* ================================================================
-   BASE
-   ================================================================ */
-
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+}
 
 body {
-  background: #000;
-  color: #fff;
-  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  background: #0a0a0a;
+  color: #ffffff;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI",
+    sans-serif;
   font-size: 15px;
   line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; }
+h2 { font-size: clamp(28px, 3.5vw, 40px); }
+h3 { font-size: 22px; }
+h4 { font-size: 16px; }
+
+p { color: #a0a0a0; }
+
+a { color: inherit; text-decoration: none; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+code {
+  font-family: var(--font-geist-mono), ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 0.9em;
 }
 
 /* ================================================================
-   TYPOGRAPHY SCALE  (consistent across site)
-   h1  = 48px    h2  = 36px    h3  = 24px
-   body = 15px   small = 13px  label = 12px
+   Scrollbar
    ================================================================ */
 
-h1, .h1 { font-size: 48px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
-h2, .h2 { font-size: 36px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-h3, .h3 { font-size: 24px; font-weight: 700; line-height: 1.3; }
-h4, .h4 { font-size: 15px; font-weight: 600; line-height: 1.4; }
-
-.text-body   { font-size: 15px; line-height: 1.7; }
-.text-small  { font-size: 13px; line-height: 1.5; }
-.text-label  { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-
-@media (min-width: 768px) {
-  h1, .h1 { font-size: 56px; }
-  h2, .h2 { font-size: 42px; }
-}
-
-/* ================================================================
-   SCROLLBAR
-   ================================================================ */
-
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #000; }
-::-webkit-scrollbar-thumb { background: #564d4d; border-radius: 3px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0a0a0a; }
+::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #db0000; }
 
 /* ================================================================
-   ANIMATED BACKGROUND — flowing vertical strips
+   Animations
    ================================================================ */
 
-.animated-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.strip-track {
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 300%;
-  height: 100%;
-  animation: stripSlide 40s linear infinite;
-  filter: blur(12px);
-  opacity: 0.05;
-}
-
-.strip { width: 50px; height: 100%; flex-shrink: 0; }
-
-@keyframes stripSlide {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(33.33%); }
-}
-
-/* ================================================================
-   LAYOUT — full-width with side padding
-   ================================================================ */
-
-.page-w {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding-left: 40px;
-  padding-right: 40px;
-}
-
-@media (max-width: 768px) {
-  .page-w { padding-left: 20px; padding-right: 20px; }
-}
-
-/* ================================================================
-   GLASSMORPHISM CARD
-   ================================================================ */
-
-.glass-card {
-  background: rgba(255,255,255,0.03);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255,255,255,0.07);
-  border-radius: 16px;
-  transition: all 0.35s cubic-bezier(.4,0,.2,1);
-}
-
-.glass-card:hover {
-  background: rgba(255,255,255,0.06);
-  border-color: rgba(219,0,0,0.45);
-  box-shadow: 0 0 40px rgba(219,0,0,0.12), inset 0 0 40px rgba(219,0,0,0.02);
-  transform: translateY(-3px);
-}
-
-/* ================================================================
-   ARROWS (SVG dash flow)
-   ================================================================ */
-
-.arrow-line {
-  stroke-dasharray: 8 4;
-  animation: arrowDash 1s linear infinite;
-}
-
-@keyframes arrowDash { to { stroke-dashoffset: -12; } }
-
-.arrow-pulse {
-  animation: arrowPulse 2s ease-in-out infinite;
-}
-
-@keyframes arrowPulse {
-  0%,100% { opacity: .35; }
-  50%     { opacity: 1; }
-}
-
-/* ================================================================
-   TEXT CLASSES
-   ================================================================ */
-
-.text-gradient-red {
-  background: linear-gradient(135deg, #db0000, #ff4444, #831010);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.text-muted   { color: #999; }
-.text-accent  { color: #db0000; }
-.text-success { color: #22c55e; }
-.text-warning { color: #f59e0b; }
-
-/* ================================================================
-   BUTTONS
-   ================================================================ */
-
-.btn-primary {
-  background: #db0000;
-  color: #fff;
-  padding: 14px 32px;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 15px;
-  border: none;
-  cursor: pointer;
-  transition: all .3s cubic-bezier(.4,0,.2,1);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-
-.btn-primary:hover {
-  background: #ff1a1a;
-  transform: scale(1.04);
-  box-shadow: 0 0 50px rgba(219,0,0,.45);
-}
-
-.btn-primary:disabled {
-  opacity: .4;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.btn-secondary {
-  background: rgba(255,255,255,.04);
-  color: #fff;
-  padding: 14px 32px;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 15px;
-  border: 1px solid rgba(255,255,255,.1);
-  cursor: pointer;
-  transition: all .3s cubic-bezier(.4,0,.2,1);
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-}
-
-.btn-secondary:hover {
-  border-color: #db0000;
-  transform: scale(1.04);
-  box-shadow: 0 0 30px rgba(219,0,0,.2);
-}
-
-/* ================================================================
-   NAVBAR
-   ================================================================ */
-
-.navbar {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  z-index: 100;
-  background: rgba(0,0,0,.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255,255,255,.04);
-  transition: all .3s ease;
-}
-
-.navbar-scrolled {
-  background: rgba(0,0,0,.95) !important;
-  border-bottom-color: rgba(255,255,255,.08);
-}
-
-.nav-link {
-  padding: 8px 18px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #999;
-  transition: all .25s ease;
-  text-decoration: none;
-}
-
-.nav-link:hover { color: #fff; background: rgba(255,255,255,.06); }
-
-.nav-link-active { color: #fff; background: rgba(255,255,255,.1); }
-
-/* ================================================================
-   KEYFRAMES
-   ================================================================ */
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(36px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }
 
 @keyframes pulseRed {
-  0%,100% { box-shadow: 0 0 0 0 rgba(219,0,0,.6); }
-  50%     { box-shadow: 0 0 0 8px rgba(219,0,0,0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+  50%      { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
 }
 
-@keyframes glowBorder {
-  0%,100% { border-color: rgba(219,0,0,.25); }
-  50%     { border-color: rgba(219,0,0,.65); }
-}
-
-@keyframes float {
-  0%,100% { transform: translateY(0); }
-  50%     { transform: translateY(-6px); }
-}
-
-.animate-pulse-red  { animation: pulseRed 2s ease-in-out infinite; }
-.animate-glow       { animation: glowBorder 3s ease-in-out infinite; }
-.animate-float      { animation: float 4s ease-in-out infinite; }
+.spin { animation: spin 1s linear infinite; }
+.pulse-dot { animation: pulseRed 2s ease-in-out infinite; }
 
 /* ================================================================
-   NEURAL NETWORK SVG — data-flow particles
+   Gradient text helpers
    ================================================================ */
 
-@keyframes nnPulse {
-  0%,100% { r: 3; opacity: .4; }
-  50%     { r: 5; opacity: 1; }
-}
-
-.nn-node-circle {
-  animation: nnPulse 3s ease-in-out infinite;
-}
-
-@keyframes dataFlowDash {
-  to { stroke-dashoffset: -20; }
-}
-
-.nn-edge {
-  stroke-dasharray: 6 4;
-  animation: dataFlowDash 1.5s linear infinite;
+.gradient-red {
+  background: linear-gradient(135deg, #db0000, #ff4444);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 /* ================================================================
-   FORM  /  INPUT
+   Print (for "Save as PDF" on analyzer)
    ================================================================ */
 
-.input-dark {
-  background: rgba(255,255,255,.03);
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 14px;
-  color: #fff;
-  padding: 16px 20px;
-  font-size: 15px;
-  width: 100%;
-  resize: vertical;
-  transition: all .3s ease;
-  outline: none;
-  font-family: inherit;
+@media print {
+  body { background: #ffffff !important; color: #111 !important; }
+  .no-print, nav, footer { display: none !important; }
+  [data-card] {
+    background: #ffffff !important;
+    border: 1px solid #e5e5e5 !important;
+    box-shadow: none !important;
+    color: #111 !important;
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, p, span { color: #111 !important; }
 }
-
-.input-dark:focus {
-  border-color: #db0000;
-  box-shadow: 0 0 30px rgba(219,0,0,.12);
-}
-
-.input-dark::placeholder { color: #564d4d; }
-
-/* ================================================================
-   BADGES
-   ================================================================ */
-
-.result-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.badge-critical { background: rgba(219,0,0,.14); color: #ff4444; border: 1px solid rgba(219,0,0,.3); }
-.badge-high     { background: rgba(245,158,11,.14); color: #f59e0b; border: 1px solid rgba(245,158,11,.3); }
-.badge-medium   { background: rgba(59,130,246,.14);  color: #3b82f6; border: 1px solid rgba(59,130,246,.3); }
-.badge-low      { background: rgba(34,197,94,.14);   color: #22c55e; border: 1px solid rgba(34,197,94,.3); }
-
-/* ================================================================
-   DASHBOARD
-   ================================================================ */
-
-.dashboard-card {
-  background: rgba(255,255,255,.02);
-  border: 1px solid rgba(255,255,255,.06);
-  border-radius: 16px;
-  padding: 28px;
-  transition: all .3s ease;
-}
-
-.dashboard-card:hover {
-  border-color: rgba(219,0,0,.3);
-  background: rgba(255,255,255,.04);
-}
-
-/* ================================================================
-   SECTION DIVIDER
-   ================================================================ */
-
-.section-divide {
-  border: none;
-  height: 1px;
-  background: linear-gradient(to right, transparent, rgba(219,0,0,.2), transparent);
-  margin: 0;
-}
-
-/* ================================================================
-   SPACING SYSTEM  — consistent vertical rhythm
-   Use these instead of random Tailwind mb-/mt- classes
-   ================================================================ */
-
-.section-pad   { padding-top: 80px; padding-bottom: 80px; }
-
-/* Section header = badge + heading + subtitle stacked */
-.section-header          { text-align: center; margin-bottom: 48px; }
-.section-header .badge   { margin-bottom: 12px; display: inline-block; }
-.section-header h2       { margin-bottom: 12px; }
-.section-header p        { margin-top: 0; }
-
-/* Badge pill used above headings */
-.badge-pill {
-  display: inline-block;
-  padding: 6px 16px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #db0000;
-  background: rgba(219,0,0,.08);
-  border: 1px solid rgba(219,0,0,.2);
-}
-
-/* Card inner spacing */
-.card-inner {
-  padding: 28px;
-}
-.card-inner .card-step {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #db0000;
-  margin-bottom: 8px;
-}
-.card-inner .card-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 8px;
-  line-height: 1.3;
-}
-.card-inner .card-desc {
-  font-size: 15px;
-  color: #999;
-  line-height: 1.7;
-}
-
-/* Grid gaps */
-.grid-gap-6 { gap: 20px; }
-.grid-gap-4 { gap: 16px; }

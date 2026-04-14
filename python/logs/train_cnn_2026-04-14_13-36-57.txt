@@ -1,0 +1,56 @@
+2026-04-14 13:36:57 | INFO     | __main__ | Logging to logs\train_cnn_2026-04-14_13-36-57.txt
+2026-04-14 13:36:57 | INFO     | utils.helpers | Using device: cpu
+2026-04-14 13:36:57 | INFO     | __main__ | ========================================================================
+2026-04-14 13:36:57 | INFO     | __main__ |   Run: train  |  model=cnn  |  started=2026-04-14T13:36:57
+2026-04-14 13:36:57 | INFO     | __main__ | ========================================================================
+2026-04-14 13:36:57 | INFO     | __main__ | Python     : 3.13.12
+2026-04-14 13:36:57 | INFO     | __main__ | Platform   : Windows-11-10.0.26200-SP0
+2026-04-14 13:36:57 | INFO     | __main__ | Processor  : AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD
+2026-04-14 13:36:57 | INFO     | __main__ | PyTorch    : 2.11.0+cpu
+2026-04-14 13:36:57 | INFO     | __main__ | Device     : cpu
+2026-04-14 13:36:57 | INFO     | __main__ | Seed       : 42
+2026-04-14 13:36:57 | INFO     | __main__ | Hyperparams: epochs=30  batch=32  lr=0.001  weight_decay=0.0001  patience=5
+2026-04-14 13:36:57 | INFO     | __main__ | Years      : start=None  end=None
+2026-04-14 13:36:57 | INFO     | __main__ | ------------------------------------------------------------------------
+2026-04-14 13:36:57 | INFO     | data.loader | Loading nvdcve-2.0-2023.json ...
+2026-04-14 13:36:59 | INFO     | data.loader |   Year 2023: parsed 31167 records
+2026-04-14 13:36:59 | INFO     | data.loader | Loading nvdcve-2.0-2024.json ...
+2026-04-14 13:37:02 | INFO     | data.loader |   Year 2024: parsed 39047 records
+2026-04-14 13:37:02 | INFO     | data.loader | Loading nvdcve-2.0-2025.json ...
+2026-04-14 13:37:05 | INFO     | data.loader |   Year 2025: parsed 44010 records
+2026-04-14 13:37:05 | INFO     | data.loader | Loading nvdcve-2.0-2026.json ...
+2026-04-14 13:37:06 | INFO     | data.loader |   Year 2026: parsed 12420 records
+2026-04-14 13:37:06 | INFO     | data.loader | Loaded 126644 unique CVE records across years 2023–2026
+2026-04-14 13:37:07 | INFO     | data.loader |   total_records: 126644
+2026-04-14 13:37:07 | INFO     | data.loader |   date_range: 2023-01-01T01:15:12.627 to 2026-04-10T18:16:40.630
+2026-04-14 13:37:07 | INFO     | data.loader |   with_cvss: 112396
+2026-04-14 13:37:07 | INFO     | data.loader |   with_cwe: 116421
+2026-04-14 13:37:07 | INFO     | data.loader |   unique_cwes: 688
+2026-04-14 13:37:07 | INFO     | data.loader |   severity_distribution: {'MEDIUM': 52578, 'HIGH': 41090, 'CRITICAL': 16074, 'LOW': 2649, 'NONE': 5}
+2026-04-14 13:37:11 | INFO     | data.preprocessor | Processed DataFrame: 126644 rows
+2026-04-14 13:37:11 | INFO     | data.preprocessor | Vuln-type distribution:
+vuln_type
+Other                     56920
+Cross-Site Scripting      19747
+Code Execution            11285
+SQL Injection              9021
+Denial of Service          8915
+Buffer Overflow            8479
+Information Disclosure     5371
+Privilege Escalation       3369
+Path Traversal             2226
+Authentication Bypass      1311
+Name: count, dtype: int64
+2026-04-14 13:37:11 | INFO     | data.preprocessor | Severity distribution:
+severity_label
+MEDIUM      52578
+HIGH        41090
+CRITICAL    30322
+LOW          2649
+NONE            5
+Name: count, dtype: int64
+2026-04-14 13:37:17 | INFO     | data.preprocessor | Vocabulary built: 50000 tokens
+2026-04-14 13:37:17 | INFO     | data.preprocessor | Preprocessor saved to data/processed\preprocessor.pkl
+2026-04-14 13:37:17 | INFO     | data.dataset | DataLoaders created — train: 88650, val: 18997, test: 18997
+2026-04-14 13:37:17 | INFO     | __main__ | Model: cnn  |  Total params: 15,649,373  |  Trainable: 15,649,373
+2026-04-14 13:37:17 | INFO     | training.trainer | Starting training for 30 epochs on cpu

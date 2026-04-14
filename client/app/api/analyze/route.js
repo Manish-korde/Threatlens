@@ -1,124 +1,68 @@
-import { NextResponse } from "next/server";
-
 /**
  * POST /api/analyze
  *
- * Mock vulnerability analysis endpoint.
- * Accepts { text: string } and returns a classification
- * based on simple keyword matching (no real ML).
+ * Forwards the analyzer request to the FastAPI backend and returns the
+ * full analysis payload (summary, retrieval scores, optional model
+ * prediction, similar CVEs).
+ *
+ * The backend URL is taken from `API_BASE_URL` (server-side env var) and
+ * defaults to `http://127.0.0.1:8000`.
  */
 
-/* ---- keyword → classification lookup ---- */
-const RULES = [
-  {
-    keywords: ["buffer overflow", "heap overflow", "stack overflow", "out-of-bounds write", "memory corruption"],
-    type: "Buffer Overflow",
-    severity: "Critical",
-    cwe: "CWE-120",
-    confidence: 96,
-  },
-  {
-    keywords: ["sql injection", "sqli", "database query", "sql command"],
-    type: "SQL Injection",
-    severity: "High",
-    cwe: "CWE-89",
-    confidence: 94,
-  },
-  {
-    keywords: ["cross-site scripting", "xss", "script injection", "reflected xss", "stored xss"],
-    type: "Cross-Site Scripting",
-    severity: "Medium",
-    cwe: "CWE-79",
-    confidence: 92,
-  },
-  {
-    keywords: ["remote code execution", "rce", "arbitrary code", "code execution"],
-    type: "Remote Code Execution",
-    severity: "Critical",
-    cwe: "CWE-94",
-    confidence: 97,
-  },
-  {
-    keywords: ["authentication", "auth bypass", "unauthorized access", "improper authentication"],
-    type: "Authentication Bypass",
-    severity: "High",
-    cwe: "CWE-287",
-    confidence: 91,
-  },
-  {
-    keywords: ["privilege escalation", "privilege", "elevated access"],
-    type: "Privilege Escalation",
-    severity: "High",
-    cwe: "CWE-269",
-    confidence: 89,
-  },
-  {
-    keywords: ["denial of service", "dos", "crash", "resource consumption"],
-    type: "Denial of Service",
-    severity: "Medium",
-    cwe: "CWE-400",
-    confidence: 88,
-  },
-  {
-    keywords: ["path traversal", "directory traversal", "file inclusion"],
-    type: "Path Traversal",
-    severity: "High",
-    cwe: "CWE-22",
-    confidence: 90,
-  },
-  {
-    keywords: ["use-after-free", "use after free", "dangling pointer"],
-    type: "Use After Free",
-    severity: "Critical",
-    cwe: "CWE-416",
-    confidence: 95,
-  },
-  {
-    keywords: ["information disclosure", "information leak", "data exposure", "sensitive data"],
-    type: "Information Disclosure",
-    severity: "Medium",
-    cwe: "CWE-200",
-    confidence: 87,
-  },
-];
+export const dynamic = "force-dynamic";
 
-/* Fallback when nothing matches */
-const FALLBACK = {
-  type: "Unknown Vulnerability",
-  severity: "Medium",
-  cwe: "CWE-noinfo",
-  confidence: 62,
-};
+const API_BASE_URL = process.env.API_BASE_URL || "http://127.0.0.1:8000";
 
 export async function POST(request) {
+  let body;
   try {
-    const body = await request.json();
-    const text = (body.text || "").toLowerCase();
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
-    if (!text.trim()) {
-      return NextResponse.json(
-        { error: "Text is required" },
-        { status: 400 }
+  const text = (body?.text || body?.description || "").trim();
+  if (!text) {
+    return Response.json({ error: "Text is required" }, { status: 400 });
+  }
+  if (text.length < 10) {
+    return Response.json(
+      { error: "Description must be at least 10 characters." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const upstream = await fetch(`${API_BASE_URL}/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description: text,
+        cve_id: body?.cve_id ?? null,
+      }),
+      cache: "no-store",
+    });
+
+    const payload = await upstream.json().catch(() => null);
+
+    if (!upstream.ok) {
+      return Response.json(
+        {
+          error: payload?.detail || payload?.error || "Inference backend error",
+          status: upstream.status,
+        },
+        { status: upstream.status }
       );
     }
 
-    /* Find the first matching rule */
-    const match = RULES.find((r) =>
-      r.keywords.some((kw) => text.includes(kw))
-    );
-
-    const result = match
-      ? { type: match.type, severity: match.severity, cwe: match.cwe, confidence: match.confidence }
-      : { ...FALLBACK };
-
-    /* Simulate a short processing delay */
-    await new Promise((r) => setTimeout(r, 600));
-
-    return NextResponse.json(result);
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body" },
-      { status: 400 }
+    return Response.json(payload);
+  } catch (err) {
+    return Response.json(
+      {
+        error: `Cannot reach inference backend at ${API_BASE_URL}. Start it with 'python main.py --mode serve'.`,
+        detail: String(err?.message || err),
+      },
+      { status: 502 }
     );
   }
 }

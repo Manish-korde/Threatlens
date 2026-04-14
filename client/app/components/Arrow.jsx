@@ -1,5 +1,5 @@
 "use client";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 
 /**
  * Arrow — Animated SVG connector between architecture blocks.
