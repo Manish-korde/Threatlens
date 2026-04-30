@@ -46,7 +46,7 @@ export default function HeroSection() {
           {/* Bullets */}
           <motion.ul style={{ marginBottom: 24, maxWidth: 500, display: "flex", flexDirection: "column", gap: 6 }} {...fade(0.22)}>
             {[
-              "Ingests 25,000+ records from NVD / CVE databases",
+              "Ingests 126,000+ records from NVD / CVE databases",
               "NLP pipeline — cleaning, tokenization, embeddings",
               "Three DL architectures compared side-by-side",
               "Multi-task output: type, severity, CWE classification",

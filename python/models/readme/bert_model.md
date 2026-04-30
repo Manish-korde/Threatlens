@@ -24,8 +24,8 @@ The 2022+ literature is very consistent: for CVE-text tasks where a pre-trained 
 ## 2. Architecture at a glance
 
 ```
- input_ids:       (B, L≤512)     ─┐
- attention_mask:  (B, L≤512)     ─┤
+ input_ids:       (B, L≤128)     ─┐
+ attention_mask:  (B, L≤128)     ─┤
                                   ▼
  ┌─────────────────────────────────────┐
  │  bert-base-uncased                  │
@@ -56,7 +56,7 @@ The 2022+ literature is very consistent: for CVE-text tasks where a pre-trained 
 
 **Parameter count:** ~110M. Full fine-tuning is expensive; the layer-wise learning-rate trick (§4) keeps it stable.
 
-**Sequence limit:** BERT's hard maximum is 512 tokens; `bert_max_seq_length = 512` in the data pipeline. Longer CVEs are truncated.
+**Sequence limit:** BERT's hard architectural maximum is 512 tokens, but this project uses `bert_max_seq_length = 128` (lowered from 512 for CPU tractability — attention is O(n²), so 512 → 128 is a ~16× speedup on the attention blocks alone). CVE descriptions rarely need more than 128 WordPiece tokens anyway; anything longer is truncated.
 
 ---
 
@@ -182,9 +182,9 @@ Every attention block is followed by a feed-forward block with a 3072-D intermed
 
 ## 6. Known limitations and training cost
 
-1. **Fixed 512-token limit.** Long CVEs are truncated. Not usually a problem for NVD data (most descriptions are short), but worth checking the length distribution in the data-loader stats.
-2. **Memory.** 110M parameters + activations + optimizer state (AdamW stores two moments per parameter) use ~4–6 GB of GPU memory at `batch_size = 16, seq_len = 512`. A 6 GB RTX 4050 is borderline; dropping seq len to 256 roughly halves the memory.
-3. **CPU training time.** Transformer attention scales quadratically with sequence length; a forward+backward pass on CPU at seq 512 is ~30–45 minutes *per epoch* on this machine. Fine-tuning BERT on CPU is realistically a multi-hour job.
+1. **Fixed 128-token limit (configured).** Long CVEs are truncated. Not usually a problem for NVD data (most descriptions fit easily), but worth checking the length distribution in the data-loader stats. Raise `bert_max_seq_length` in [`config/config.py`](../../config/config.py) back up to 256 or 512 if you're on a GPU and want the full context window.
+2. **Memory.** 110M parameters + activations + optimizer state (AdamW stores two moments per parameter) use ~1.5–2 GB of GPU memory at `batch_size = 16, seq_len = 128`, or ~4–6 GB at `seq_len = 512`. A 6 GB RTX 4050 is comfortable at the default 128 and borderline at 512.
+3. **CPU training time.** Transformer attention scales quadratically with sequence length; at the old `seq_len = 512` default a forward+backward pass was ~10–20 s per batch of 16, translating to 12–30 hours per epoch on CPU (impractical). At the current `seq_len = 128` setting the same machine runs roughly 45 min – 1.5 hr per epoch — still slow, but tractable for a 3–5 epoch fine-tune overnight.
 4. **Catastrophic forgetting.** Mitigated by the discriminative LR described above and by early-stopping on validation macro-F1.
 5. **No domain pre-training.** A security-domain-adapted BERT (e.g. SecureBERT, CyBERT) would plausibly outperform `bert-base-uncased` on this task. Using vanilla BERT is a principled baseline; the domain-adapted variants are explicit future work.
 

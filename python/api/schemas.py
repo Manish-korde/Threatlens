@@ -4,11 +4,13 @@ Pydantic schemas for the vulnerability analysis REST API.
 
 from typing import Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class VulnerabilityInput(BaseModel):
     """Input schema for a single vulnerability analysis request."""
+    model_config = ConfigDict(protected_namespaces=())
+
     description: str = Field(
         ...,
         min_length=10,
@@ -21,6 +23,14 @@ class VulnerabilityInput(BaseModel):
         },
     )
     cve_id: Optional[str] = Field(None, description="Optional CVE identifier.")
+    model: Optional[str] = Field(
+        None,
+        description=(
+            "Which model to use: 'cnn', 'lstm', 'bert', 'ensemble' (average of all "
+            "loaded models), 'retrieval' (skip neural model), or 'auto' / None to "
+            "pick the first available loaded model."
+        ),
+    )
 
 
 class BatchInput(BaseModel):
@@ -39,6 +49,8 @@ class TaskPrediction(BaseModel):
 
 class HealthResponse(BaseModel):
     """Health check response."""
+    model_config = ConfigDict(protected_namespaces=())
+
     status: str
     model_loaded: bool
     model_type: str

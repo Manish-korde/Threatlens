@@ -20,7 +20,7 @@ The system is split into two halves: a Python ML pipeline that does the actual l
    - **CNN** — fast convolutional text encoder.
    - **BERT** — a pretrained transformer; expected to be the strongest.
 5. **Evaluate.** After training we check accuracy, per-class F1, and a full classification report on a held-out test set so we know which model actually generalizes.
-6. **Serve.** The trained model is wrapped in a FastAPI server. It exposes a `/analyze` endpoint: send it a description, and it returns the predicted vulnerability type, severity, and CWE — each with a confidence score. On startup the server also fits a TF-IDF retrieval index over every loaded CVE, so `/analyze` can compare your description against the whole NVD corpus and return the top-K most similar CVEs alongside the prediction. If no trained checkpoint is available, the API still serves retrieval-based analysis end-to-end. A `/stats` endpoint exposes dataset aggregates for the dashboard.
+6. **Serve.** The trained models are wrapped in a FastAPI server. It exposes a `/analyze` endpoint: send it a description, and it returns the predicted vulnerability type, severity, and CWE — each with a confidence score. On startup the server also fits a TF-IDF retrieval index over every loaded CVE, so `/analyze` can compare your description against the whole NVD corpus and return the top-K most similar CVEs alongside the prediction. The API auto-discovers **all** available checkpoints (`final_{cnn,lstm,bert}.pt`, falling back to `best_{cnn,lstm,bert}.pt`) and loads them simultaneously. A new `/models` endpoint reports which ones are loaded, and `/analyze` accepts an optional `model` field (`cnn` / `lstm` / `bert` / `ensemble` / `auto`) so callers can pick one, or ensemble all of them by averaging softmax outputs. A `/stats` endpoint exposes dataset aggregates for the dashboard.
 
 ### The web app (Next.js)
 
@@ -28,11 +28,16 @@ The frontend is the analyst-facing piece. It has a landing page that explains th
 
 ## Current progress
 
-- **Working end-to-end:** four years of real NVD data (2023–2026, ~126k unique CVEs) are in `python/data/raw/` and auto-discovered by the loader. The FastAPI server loads them on startup, fits a TF-IDF retrieval index, and serves `/analyze`, `/analyze/batch`, `/stats`, and `/health`. The Next.js `/api/analyze` and `/api/stats` routes proxy to it — no more mock.
-- **Analyzer UI:** paste any description, get back a summary card (type / severity / CWE / confidence), per-class score bars for each task, the top-K most similar CVEs from the NVD corpus with animated similarity bars, and buttons to download the full report as JSON, Markdown, or print-to-PDF.
+- **Working end-to-end:** four years of real NVD data (2023–2026, ~126k unique CVEs) are in `python/data/raw/` and auto-discovered by the loader. The FastAPI server loads them on startup, fits a TF-IDF retrieval index, and serves `/analyze`, `/analyze/batch`, `/models`, `/stats`, and `/health`. The Next.js `/api/analyze`, `/api/models`, and `/api/stats` routes proxy to it.
+- **Analyzer UI:** paste any description, pick which model to use from a dropdown (**Auto**, **CNN**, **LSTM**, **BERT**, **Ensemble (all)**), get back a summary card (type / severity / CWE / confidence), per-class score bars for each task, the top-K most similar CVEs from the NVD corpus with animated similarity bars, and buttons to download the full report as JSON, Markdown, or print-to-PDF. The result header shows exactly which model produced the prediction, e.g. `Source · ensemble · Ensemble (cnn + lstm)`.
 - **Dashboard UI:** real stats from the loaded corpus — total CVEs, severity distribution, top vulnerability types, top CWEs, CVSSv3 base-score histogram, per-year CVE volume, recent CVEs table. All charts animate on scroll via framer-motion.
-- **Inference modes:** the API runs in retrieval-only mode by default (TF-IDF over NVD). If a trained checkpoint exists at `checkpoints/best_model.pt`, it's loaded on startup and its predictions are included in the response alongside retrieval results (`source: hybrid`).
-- **Not done yet:** training a final multi-task checkpoint. Retrieval is the production path right now; the ML model is an additive signal when available.
+- **Inference modes:** the API auto-loads every checkpoint it finds under `checkpoints/` (`final_{cnn,lstm,bert}.pt` first, then `best_{cnn,lstm,bert}.pt`). At request time the caller chooses:
+  - `cnn` / `lstm` / `bert` — run that specific encoder
+  - `ensemble` — average softmax distributions across **all** loaded models
+  - `auto` (default) — ensemble if ≥2 models are loaded, otherwise whichever single model is loaded
+  - `retrieval` — skip the neural model entirely and use only TF-IDF retrieval
+  Regardless of choice, TF-IDF retrieval *always* runs too and the top-K similar CVEs are returned alongside the neural prediction.
+- **Checkpoints on disk right now:** `best_cnn.pt` and `best_lstm.pt` (trained locally). `best_bert.pt` is in progress — once it lands the UI dropdown picks it up automatically on the next server restart.
 
 ## How to run it
 
@@ -122,7 +127,10 @@ python/
 │   └── helpers.py       ← seed, device selection, logging setup
 │
 └── checkpoints/         ← trained models saved here
-    └── best_model.pt    ← the checkpoint the API auto-loads on startup
+    ├── best_cnn.pt      ← auto-loaded on startup (if present)
+    ├── best_lstm.pt     ← auto-loaded on startup (if present)
+    ├── best_bert.pt     ← auto-loaded on startup (if present)
+    └── final_*.pt       ← preferred over best_*.pt for the same encoder
 ```
 
 ### What each folder actually does
@@ -184,7 +192,9 @@ Three different text encoders, all interchangeable:
   of different sizes (2-grams, 3-grams, 4-grams). **~5–10× faster on CPU**
   than LSTM.
 - **`models/bert_model.py`** — wraps HuggingFace `bert-base-uncased`
-  (110M params). Strongest accuracy, basically requires a GPU to train.
+  (110M params). Strongest accuracy, basically requires a GPU to train. On CPU
+  the default `bert_max_seq_length` is **128** (not 512) so training is
+  tractable — CVE descriptions rarely need more than that anyway.
 
 **`models/multitask.py`** — the glue. It takes *any* of those three encoders
 and bolts three small classification "heads" on top:
@@ -228,14 +238,20 @@ finishes.
 
 #### `api/` — "serve the trained model as a web API"
 
-**`api/app.py`** — FastAPI app with three endpoints:
+**`api/app.py`** — FastAPI app with these endpoints:
 
-- **`GET /health`** — simple OK check.
+- **`GET /health`** — simple OK check, reports which neural models are loaded.
+- **`GET /models`** — lists loaded models and valid `model` choices for
+  `/analyze` (e.g. `["cnn","lstm","ensemble"]`). The Analyzer dropdown fetches
+  this on mount.
 - **`GET /stats`** — returns dataset aggregates (126k total, severity
   distribution, top CWEs, CVSS histogram, recent CVEs). The **Dashboard** page
   fetches this.
-- **`POST /analyze`** — takes a vulnerability description and returns
-  predictions. The **Analyzer** page fetches this.
+- **`POST /analyze`** — takes a vulnerability description + an optional
+  `model` field (`cnn` / `lstm` / `bert` / `ensemble` / `retrieval` / `auto`)
+  and returns predictions. The **Analyzer** page fetches this.
+- **`POST /analyze/batch`** — same as `/analyze` but accepts a list of items,
+  each with its own `model` choice.
 
 **The clever bit**: at startup, `app.py` does two things:
 
@@ -244,14 +260,23 @@ finishes.
    server cold-start takes 45–60 seconds. This is what powers the
    retrieval-based `/analyze` — no trained model needed, just "find the 5 most
    similar CVEs by TF-IDF cosine similarity and vote."
-2. **Optionally** loads a trained model checkpoint from
-   `checkpoints/best_model.pt` if one exists. When it does, `/analyze` returns
-   *both* retrieval results and model predictions, and the response's `source`
-   field flips from `retrieval` to `hybrid`.
+2. **Auto-discovers every trained checkpoint** in `checkpoints/` — tries
+   `final_{cnn,lstm,bert}.pt` first and falls back to `best_{cnn,lstm,bert}.pt`
+   for each encoder. Every one that loads cleanly goes into a registry keyed
+   by encoder type. The legacy `MODEL_CHECKPOINT` env var is still honored as
+   an extra source.
 
-So the API **works with or without a trained model**. Without one, you get
-TF-IDF retrieval (fast, ~180 ms per query, explainable). With one, you get
-retrieval + ML predictions side-by-side.
+At request time `/analyze` looks at the caller's `model` field and routes
+accordingly:
+- a specific encoder → runs just that bundle
+- `ensemble` → runs every loaded bundle and averages their softmax
+  distributions per task before argmax
+- `auto` → ensemble if ≥2 models are loaded, otherwise the single loaded one
+- `retrieval` → skip the neural model altogether
+
+So the API **works with or without trained models**. Without any, you get
+TF-IDF retrieval (fast, ~180 ms per query, explainable). With several loaded,
+you can pick per-request or ensemble them all.
 
 **`api/schemas.py`** — Pydantic models for request/response validation.
 
@@ -259,12 +284,14 @@ retrieval + ML predictions side-by-side.
 
 A dataclass with everything you might want to tune:
 
-- **Data:** `max_seq_length=256`, `max_vocab_size=50000`, `test_size=0.15`,
+- **Data:** `max_seq_length=256`, `bert_max_seq_length=128` (was 512; dropped
+  for CPU tractability), `max_vocab_size=50000`, `test_size=0.15`,
   `val_size=0.15`
 - **LSTM:** `hidden_dim=256`, `num_layers=2`, `dropout=0.3`,
   `bidirectional=True`
 - **CNN:** `num_filters=128`, `filter_sizes=[2,3,4]`
-- **BERT:** `model_name="bert-base-uncased"`, `learning_rate=2e-5`
+- **BERT:** `model_name="bert-base-uncased"`, `learning_rate=2e-5`,
+  `bert_batch_size=16`
 - **Training:** `batch_size=32`, `epochs=30`, `learning_rate=1e-3`,
   `patience=5`, `seed=42`
 
@@ -350,9 +377,11 @@ Useful flags:
 
 ### Training commands — copy-paste cheatsheet
 
-Every training run saves to the **same** file `checkpoints/best_model.pt`, so
-if you train multiple models back-to-back you must rename in between or each
-run overwrites the previous.
+Each training run saves to `checkpoints/best_{encoder}.pt` (e.g.
+`best_cnn.pt`, `best_lstm.pt`, `best_bert.pt`), so training multiple encoders
+back-to-back **no longer overwrites** the previous one. The API auto-loads
+every `best_*.pt` it finds on startup, preferring any matching `final_*.pt`
+when present.
 
 **CPU-friendly path (recommended without a GPU):**
 
@@ -361,20 +390,19 @@ cd python
 
 # 1. CNN — fastest, 20-40 min on CPU
 python main.py --mode train --model cnn --epochs 10
-mv checkpoints/best_model.pt checkpoints/best_cnn.pt
 
 # 2. LSTM — 45-90 min per epoch on CPU (slow but classic baseline)
 python main.py --mode train --model lstm --epochs 5
-mv checkpoints/best_model.pt checkpoints/best_lstm.pt
 
-# 3. Pick the winner for the API to serve
-cp checkpoints/best_cnn.pt checkpoints/best_model.pt
+# 3. BERT — only tractable with bert_max_seq_length=128 (now the default);
+#    expect ~45 min – 1.5 hr per epoch on CPU.
+python main.py --mode train --model bert --epochs 3
 
-# 4. Start the API
+# 4. Start the API — it auto-loads every best_*.pt it finds
 python main.py
 ```
 
-**BERT on Google Colab (the only realistic way to train BERT without a local GPU):**
+**BERT on Google Colab (if you want the full 512-token context or a fast run):**
 
 1. Upload the `python/` folder to a Colab notebook with GPU runtime enabled.
 2. In a cell:
@@ -385,8 +413,9 @@ python main.py
    !python main.py --mode train --model bert --epochs 3
    ```
 
-3. Download the resulting `checkpoints/best_model.pt` and
-   `data/processed/preprocessor.pkl` back to your laptop.
+3. Download the resulting `checkpoints/best_bert.pt` and
+   `data/processed/preprocessor.pkl` back to your laptop and drop them into
+   the same paths locally. Restart the API to pick it up.
 
 **Quick smoke test (minutes, not hours):**
 
@@ -402,7 +431,8 @@ python main.py --mode train --model cnn --start-year 2026 --end-year 2026 --epoc
 |-------|--------|-----------------|-----------------|
 | CNN   | ~12M   | 5–10 min        | ~30 s           |
 | LSTM  | ~19M   | 25–50 min       | 2–5 min         |
-| BERT  | ~110M  | 4–8 h (impractical) | 3–8 min   |
+| BERT (seq 128) | ~110M | 45 min – 1.5 hr | 2–4 min |
+| BERT (seq 512) | ~110M | 12–30 hr (impractical) | 3–8 min |
 
 Default is 30 epochs with `patience=5` early stopping, so the realistic number
 of epochs actually run is usually 6–12.
@@ -419,37 +449,39 @@ the same command:
 4. Training starts from epoch 1 again.
 
 However — if at least **one epoch completed** before you killed the run,
-`checkpoints/best_model.pt` on disk already holds real trained weights. The
-API will use them on next startup. Back it up to keep it safe:
+`checkpoints/best_{encoder}.pt` on disk already holds real trained weights. The
+API will use them on next startup. Back it up to keep it safe if you're about
+to retrain the same encoder:
 
 ```bash
-cp checkpoints/best_model.pt checkpoints/best_lstm_e1.pt
+cp checkpoints/best_lstm.pt checkpoints/best_lstm_e1.pt
 ```
 
 ### Wiring a trained model into the API
 
 Nothing special needed — `python main.py --mode serve` (or just `python main.py`)
-detects `checkpoints/best_model.pt` automatically and loads it on startup.
-Look for this line in the server logs to confirm:
+scans `checkpoints/` for `final_{cnn,lstm,bert}.pt` and `best_{cnn,lstm,bert}.pt`
+on startup and loads everything it finds. Look for these lines in the server
+logs to confirm:
 
 ```
-INFO api.app: Model loaded: lstm from checkpoints/best_model.pt
+INFO api.app: Model loaded: cnn from checkpoints/best_cnn.pt
+INFO api.app: Model loaded: lstm from checkpoints/best_lstm.pt
+INFO api.app: Loaded models: ['cnn', 'lstm']
 ```
 
 After that, every `/analyze` response includes a `model_prediction` block
-alongside the retrieval results, and the response's `summary.source` flips
-from `"retrieval"` to `"hybrid"`. The Analyzer UI shows both side-by-side.
+alongside the retrieval results, and the response's `summary.source` is
+`"hybrid"` for a single model or `"ensemble"` when multiple are averaged. The
+Analyzer UI dropdown picks up whichever models are loaded — pick one, or
+select **Ensemble (all)** to average their softmax outputs.
 
 If you instead see:
 
 ```
-INFO api.app: No trained checkpoint found — running in retrieval-only mode.
+INFO api.app: No trained checkpoints found — running in retrieval-only mode.
 ```
 
-...the file isn't at `checkpoints/best_model.pt` — copy it there:
-
-```bash
-cp checkpoints/best_cnn.pt checkpoints/best_model.pt
-```
-
-Then restart the API.
+...there's nothing at `checkpoints/best_*.pt`. Train at least one model, or
+drop a previously trained checkpoint back into place (keeping the original
+filename), then restart the API.

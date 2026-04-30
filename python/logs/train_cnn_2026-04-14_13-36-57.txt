@@ -54,3 +54,233 @@ Name: count, dtype: int64
 2026-04-14 13:37:17 | INFO     | data.dataset | DataLoaders created — train: 88650, val: 18997, test: 18997
 2026-04-14 13:37:17 | INFO     | __main__ | Model: cnn  |  Total params: 15,649,373  |  Trainable: 15,649,373
 2026-04-14 13:37:17 | INFO     | training.trainer | Starting training for 30 epochs on cpu
+2026-04-14 13:46:32 | INFO     | training.trainer | Epoch 1/30  train_loss=3.1753  val_loss=2.4091  vuln_f1=0.6098  sev_f1=0.3829  cwe_f1=0.4160  avg_f1=0.4696  (554.3s)
+2026-04-14 13:46:32 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 13:46:32 | INFO     | training.trainer |   -> New best model (avg_f1=0.4696)
+2026-04-14 13:54:24 | INFO     | training.trainer | Epoch 2/30  train_loss=2.2060  val_loss=2.2915  vuln_f1=0.7458  sev_f1=0.3999  cwe_f1=0.4850  avg_f1=0.5435  (472.6s)
+2026-04-14 13:54:24 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 13:54:24 | INFO     | training.trainer |   -> New best model (avg_f1=0.5435)
+2026-04-14 14:02:11 | INFO     | training.trainer | Epoch 3/30  train_loss=2.2315  val_loss=2.4358  vuln_f1=0.6982  sev_f1=0.3710  cwe_f1=0.4665  avg_f1=0.5119  (467.0s)
+2026-04-14 14:14:14 | INFO     | training.trainer | Epoch 4/30  train_loss=2.2551  val_loss=2.3378  vuln_f1=0.7446  sev_f1=0.4196  cwe_f1=0.4945  avg_f1=0.5529  (722.7s)
+2026-04-14 14:14:14 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 14:14:14 | INFO     | training.trainer |   -> New best model (avg_f1=0.5529)
+2026-04-14 14:25:34 | INFO     | training.trainer | Epoch 5/30  train_loss=2.1391  val_loss=2.2885  vuln_f1=0.8026  sev_f1=0.4205  cwe_f1=0.5409  avg_f1=0.5880  (679.5s)
+2026-04-14 14:25:34 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 14:25:34 | INFO     | training.trainer |   -> New best model (avg_f1=0.5880)
+2026-04-14 14:34:58 | INFO     | training.trainer | Epoch 6/30  train_loss=2.0227  val_loss=2.2975  vuln_f1=0.7877  sev_f1=0.4435  cwe_f1=0.5297  avg_f1=0.5870  (564.7s)
+2026-04-14 14:42:42 | INFO     | training.trainer | Epoch 7/30  train_loss=1.9439  val_loss=2.2478  vuln_f1=0.8065  sev_f1=0.4456  cwe_f1=0.5494  avg_f1=0.6005  (463.3s)
+2026-04-14 14:42:42 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 14:42:42 | INFO     | training.trainer |   -> New best model (avg_f1=0.6005)
+2026-04-14 14:50:27 | INFO     | training.trainer | Epoch 8/30  train_loss=1.8671  val_loss=2.2319  vuln_f1=0.7968  sev_f1=0.4526  cwe_f1=0.5327  avg_f1=0.5941  (465.1s)
+2026-04-14 14:58:13 | INFO     | training.trainer | Epoch 9/30  train_loss=1.8202  val_loss=2.3259  vuln_f1=0.8051  sev_f1=0.4683  cwe_f1=0.5589  avg_f1=0.6108  (466.4s)
+2026-04-14 14:58:13 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 14:58:13 | INFO     | training.trainer |   -> New best model (avg_f1=0.6108)
+2026-04-14 15:05:56 | INFO     | training.trainer | Epoch 10/30  train_loss=1.7894  val_loss=2.2303  vuln_f1=0.8250  sev_f1=0.4572  cwe_f1=0.5669  avg_f1=0.6164  (462.9s)
+2026-04-14 15:05:56 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 15:05:56 | INFO     | training.trainer |   -> New best model (avg_f1=0.6164)
+2026-04-14 15:13:39 | INFO     | training.trainer | Epoch 11/30  train_loss=1.7236  val_loss=2.3180  vuln_f1=0.8134  sev_f1=0.4729  cwe_f1=0.5524  avg_f1=0.6129  (462.7s)
+2026-04-14 15:24:25 | INFO     | training.trainer | Epoch 12/30  train_loss=1.6743  val_loss=2.2071  vuln_f1=0.8275  sev_f1=0.4792  cwe_f1=0.5622  avg_f1=0.6229  (645.9s)
+2026-04-14 15:24:25 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 15:24:25 | INFO     | training.trainer |   -> New best model (avg_f1=0.6229)
+2026-04-14 15:35:54 | INFO     | training.trainer | Epoch 13/30  train_loss=1.6147  val_loss=2.2516  vuln_f1=0.8399  sev_f1=0.4820  cwe_f1=0.5532  avg_f1=0.6250  (688.5s)
+2026-04-14 15:35:54 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 15:35:54 | INFO     | training.trainer |   -> New best model (avg_f1=0.6250)
+2026-04-14 15:48:05 | INFO     | training.trainer | Epoch 14/30  train_loss=1.6004  val_loss=2.2757  vuln_f1=0.8425  sev_f1=0.4765  cwe_f1=0.5749  avg_f1=0.6313  (731.7s)
+2026-04-14 15:48:05 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 15:48:05 | INFO     | training.trainer |   -> New best model (avg_f1=0.6313)
+2026-04-14 15:59:53 | INFO     | training.trainer | Epoch 15/30  train_loss=1.5155  val_loss=2.1758  vuln_f1=0.8323  sev_f1=0.4799  cwe_f1=0.5655  avg_f1=0.6259  (707.2s)
+2026-04-14 16:12:14 | INFO     | training.trainer | Epoch 16/30  train_loss=1.5567  val_loss=2.2452  vuln_f1=0.8418  sev_f1=0.4906  cwe_f1=0.5661  avg_f1=0.6328  (741.0s)
+2026-04-14 16:12:14 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 16:12:14 | INFO     | training.trainer |   -> New best model (avg_f1=0.6328)
+2026-04-14 16:24:15 | INFO     | training.trainer | Epoch 17/30  train_loss=1.4461  val_loss=2.2851  vuln_f1=0.8389  sev_f1=0.5061  cwe_f1=0.5659  avg_f1=0.6370  (720.9s)
+2026-04-14 16:24:15 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 16:24:15 | INFO     | training.trainer |   -> New best model (avg_f1=0.6370)
+2026-04-14 16:36:27 | INFO     | training.trainer | Epoch 18/30  train_loss=1.4413  val_loss=2.2232  vuln_f1=0.8529  sev_f1=0.5003  cwe_f1=0.5741  avg_f1=0.6424  (731.9s)
+2026-04-14 16:36:27 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 16:36:27 | INFO     | training.trainer |   -> New best model (avg_f1=0.6424)
+2026-04-14 16:48:03 | INFO     | training.trainer | Epoch 19/30  train_loss=1.3798  val_loss=2.2435  vuln_f1=0.8447  sev_f1=0.4978  cwe_f1=0.5637  avg_f1=0.6354  (696.5s)
+2026-04-14 17:00:00 | INFO     | training.trainer | Epoch 20/30  train_loss=1.3465  val_loss=2.2977  vuln_f1=0.8549  sev_f1=0.4925  cwe_f1=0.5801  avg_f1=0.6425  (716.4s)
+2026-04-14 17:00:00 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 17:00:00 | INFO     | training.trainer |   -> New best model (avg_f1=0.6425)
+2026-04-14 17:11:51 | INFO     | training.trainer | Epoch 21/30  train_loss=1.3431  val_loss=2.2462  vuln_f1=0.8518  sev_f1=0.5056  cwe_f1=0.5762  avg_f1=0.6445  (711.1s)
+2026-04-14 17:11:51 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 17:11:51 | INFO     | training.trainer |   -> New best model (avg_f1=0.6445)
+2026-04-14 17:24:06 | INFO     | training.trainer | Epoch 22/30  train_loss=1.2915  val_loss=2.2647  vuln_f1=0.8585  sev_f1=0.5061  cwe_f1=0.5770  avg_f1=0.6472  (735.3s)
+2026-04-14 17:24:06 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 17:24:06 | INFO     | training.trainer |   -> New best model (avg_f1=0.6472)
+2026-04-14 17:36:19 | INFO     | training.trainer | Epoch 23/30  train_loss=1.2663  val_loss=2.2435  vuln_f1=0.8631  sev_f1=0.5136  cwe_f1=0.5701  avg_f1=0.6489  (732.3s)
+2026-04-14 17:36:19 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 17:36:19 | INFO     | training.trainer |   -> New best model (avg_f1=0.6489)
+2026-04-14 17:48:16 | INFO     | training.trainer | Epoch 24/30  train_loss=1.2511  val_loss=2.2007  vuln_f1=0.8680  sev_f1=0.5138  cwe_f1=0.5744  avg_f1=0.6521  (717.5s)
+2026-04-14 17:48:16 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 17:48:16 | INFO     | training.trainer |   -> New best model (avg_f1=0.6521)
+2026-04-14 18:00:21 | INFO     | training.trainer | Epoch 25/30  train_loss=1.2022  val_loss=2.2333  vuln_f1=0.8667  sev_f1=0.5170  cwe_f1=0.5715  avg_f1=0.6517  (724.9s)
+2026-04-14 18:12:37 | INFO     | training.trainer | Epoch 26/30  train_loss=1.1764  val_loss=2.2232  vuln_f1=0.8587  sev_f1=0.5073  cwe_f1=0.5634  avg_f1=0.6431  (735.9s)
+2026-04-14 18:24:42 | INFO     | training.trainer | Epoch 27/30  train_loss=1.1501  val_loss=2.2368  vuln_f1=0.8652  sev_f1=0.5119  cwe_f1=0.5705  avg_f1=0.6492  (725.2s)
+2026-04-14 18:36:47 | INFO     | training.trainer | Epoch 28/30  train_loss=1.1629  val_loss=2.2035  vuln_f1=0.8641  sev_f1=0.5151  cwe_f1=0.5689  avg_f1=0.6494  (724.3s)
+2026-04-14 18:48:58 | INFO     | training.trainer | Epoch 29/30  train_loss=1.1323  val_loss=2.2402  vuln_f1=0.8699  sev_f1=0.5217  cwe_f1=0.5758  avg_f1=0.6558  (731.7s)
+2026-04-14 18:48:59 | INFO     | training.trainer | Checkpoint saved: checkpoints\best_cnn.pt
+2026-04-14 18:48:59 | INFO     | training.trainer |   -> New best model (avg_f1=0.6558)
+2026-04-14 19:01:11 | INFO     | training.trainer | Epoch 30/30  train_loss=1.1327  val_loss=2.2219  vuln_f1=0.8691  sev_f1=0.5186  cwe_f1=0.5726  avg_f1=0.6534  (732.2s)
+2026-04-14 19:01:11 | INFO     | training.trainer | Checkpoint saved: checkpoints\final_cnn.pt
+2026-04-14 19:01:11 | INFO     | __main__ | Running final evaluation on test set...
+2026-04-14 19:01:11 | INFO     | training.trainer | Checkpoint loaded: checkpoints\best_cnn.pt
+2026-04-14 19:01:49 | INFO     | __main__ | ========================================================================
+2026-04-14 19:01:49 | INFO     | __main__ |   FINAL TEST METRICS
+2026-04-14 19:01:49 | INFO     | __main__ | ========================================================================
+2026-04-14 19:01:49 | INFO     | __main__ | vuln_type   acc=0.9041  macro_f1=0.8684  micro_f1=0.9041  macro_p=0.8080  macro_r=0.9672
+2026-04-14 19:01:49 | INFO     | __main__ | severity    acc=0.6076  macro_f1=0.5206  micro_f1=0.6076  macro_p=0.5240  macro_r=0.5522
+2026-04-14 19:01:49 | INFO     | __main__ | cwe         acc=0.6061  macro_f1=0.5729  micro_f1=0.6061  macro_p=0.5272  macro_r=0.7346
+2026-04-14 19:01:49 | INFO     | __main__ | average     acc=0.7060  macro_f1=0.6540
+2026-04-14 19:01:49 | INFO     | __main__ | ------------------------------------------------------------------------
+2026-04-14 19:01:49 | INFO     | __main__ | Best validation avg_f1 : 0.6558
+2026-04-14 19:01:49 | INFO     | __main__ | Training wall-clock    : 05:23:53 (19433.6s)
+2026-04-14 19:01:49 | INFO     | __main__ | Total run wall-clock   : 05:24:52 (19492.9s)
+2026-04-14 19:01:49 | INFO     | __main__ | ========================================================================
+2026-04-14 19:01:49 | INFO     | __main__ | Full classification report:
+
+============================================================
+  Task: vuln_type
+============================================================
+                        precision    recall  f1-score   support
+
+       Buffer Overflow       0.88      0.99      0.93      1272
+         SQL Injection       0.98      1.00      0.99      1353
+  Cross-Site Scripting       0.96      0.99      0.98      2962
+        Code Execution       0.93      0.97      0.95      1693
+     Denial of Service       0.70      0.98      0.82      1337
+Information Disclosure       0.80      0.99      0.88       806
+  Privilege Escalation       0.74      0.99      0.85       505
+ Authentication Bypass       0.49      0.99      0.66       197
+        Path Traversal       0.59      0.97      0.74       334
+                 Other       0.99      0.80      0.89      8538
+
+              accuracy                           0.90     18997
+             macro avg       0.81      0.97      0.87     18997
+          weighted avg       0.93      0.90      0.91     18997
+
+Confusion Matrix:
+[[1253    0    0    0    8    9    0    0    0    2]
+ [   0 1353    0    0    0    0    0    0    0    0]
+ [   0    0 2940    3    1    3    3    0    2   10]
+ [  23    0    0 1648   10    2    1    3    1    5]
+ [   5    1    0    0 1313    0    0    7    1   10]
+ [   0    1    0    1    1  797    0    2    0    4]
+ [   0    0    0    1    2    0  500    0    0    2]
+ [   0    0    0    1    0    0    0  195    0    1]
+ [   0    0    0    0    5    0    1    0  323    5]
+ [ 143   29  117  111  523  188  169  188  216 6854]]
+
+
+============================================================
+  Task: severity
+============================================================
+              precision    recall  f1-score   support
+
+         LOW       0.16      0.40      0.22       422
+      MEDIUM       0.70      0.63      0.66      7821
+        HIGH       0.54      0.65      0.59      6212
+    CRITICAL       0.69      0.54      0.60      4542
+
+    accuracy                           0.61     18997
+   macro avg       0.52      0.55      0.52     18997
+weighted avg       0.64      0.61      0.62     18997
+
+Confusion Matrix:
+[[ 167  168   79    8]
+ [ 606 4899 1902  414]
+ [ 232 1284 4047  649]
+ [  69  601 1442 2430]]
+
+
+============================================================
+  Task: cwe
+============================================================
+              precision    recall  f1-score   support
+
+     CWE-119       0.69      0.83      0.75       267
+      CWE-79       0.96      0.95      0.95      3192
+      CWE-20       0.06      0.58      0.10       358
+     CWE-200       0.22      0.61      0.32       371
+     CWE-264       0.01      0.14      0.01        14
+      CWE-89       0.70      0.97      0.82       968
+     CWE-416       0.74      0.81      0.77       415
+     CWE-125       0.67      0.77      0.71       419
+     CWE-787       0.39      0.86      0.53       486
+      CWE-22       0.60      0.84      0.70       460
+     CWE-352       0.93      0.97      0.95       686
+     CWE-190       0.28      0.72      0.40        95
+     CWE-476       0.44      0.91      0.60       304
+     CWE-287       0.30      0.64      0.40       154
+       Other       0.94      0.40      0.56     10808
+
+    accuracy                           0.61     18997
+   macro avg       0.53      0.73      0.57     18997
+weighted avg       0.84      0.61      0.65     18997
+
+Confusion Matrix:
+[[ 222    0   10    0    2    0    2    3   25    0    0    0    1    0
+     2]
+ [   2 3023   91   19    3    5    1    0    0    1   10    0    0    0
+    37]
+ [   2   10  209   10    5    4    2    6    6    7    2    6    3    2
+    84]
+ [   1    1   62  227    7    1    0    2    0    5    2    2    0    7
+    54]
+ [   0    0    8    1    2    0    0    0    0    0    0    1    0    1
+     1]
+ [   0    1   10    3    0  943    0    0    0    0    0    0    0    0
+    11]
+ [   2    0   30    1    4    0  335   10    4    0    0   11   12    0
+     6]
+ [   3    0   31    6    4    0    5  322   22    0    0   12    6    1
+     7]
+ [   5    0   25    0    2    0    2   15  420    0    0    4    2    0
+    11]
+ [   0    1   36    4    1    0    0    0    0  388    1    0    0    0
+    29]
+ [   0    0    8    1    0    1    0    0    0    0  667    0    0    1
+     8]
+ [   0    0   11    2    1    0    1    2    4    0    0   68    3    0
+     3]
+ [   0    0   11    0    1    0    1    2    2    0    0    2  278    0
+     7]
+ [   0    0   20    4    1    0    0    0    0    0    0    0    0   99
+    30]
+ [  86  123 3111  769  228  389  102  120  602  249   32  141  321  224
+  4311]]
+
+2026-04-14 19:01:49 | INFO     | __main__ | Per-class F1 scores:
+2026-04-14 19:01:49 | INFO     | __main__ |   [vuln_type]
+2026-04-14 19:01:49 | INFO     | __main__ |     Buffer Overflow                 0.9295
+2026-04-14 19:01:49 | INFO     | __main__ |     SQL Injection                   0.9887
+2026-04-14 19:01:49 | INFO     | __main__ |     Cross-Site Scripting            0.9769
+2026-04-14 19:01:49 | INFO     | __main__ |     Code Execution                  0.9532
+2026-04-14 19:01:49 | INFO     | __main__ |     Denial of Service               0.8206
+2026-04-14 19:01:49 | INFO     | __main__ |     Information Disclosure          0.8831
+2026-04-14 19:01:49 | INFO     | __main__ |     Privilege Escalation            0.8482
+2026-04-14 19:01:49 | INFO     | __main__ |     Authentication Bypass           0.6588
+2026-04-14 19:01:49 | INFO     | __main__ |     Path Traversal                  0.7366
+2026-04-14 19:01:49 | INFO     | __main__ |     Other                           0.8883
+2026-04-14 19:01:49 | INFO     | __main__ |   [severity]
+2026-04-14 19:01:49 | INFO     | __main__ |     LOW                             0.2233
+2026-04-14 19:01:49 | INFO     | __main__ |     MEDIUM                          0.6632
+2026-04-14 19:01:49 | INFO     | __main__ |     HIGH                            0.5916
+2026-04-14 19:01:49 | INFO     | __main__ |     CRITICAL                        0.6043
+2026-04-14 19:01:49 | INFO     | __main__ |   [cwe]
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-119                         0.7525
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-79                          0.9520
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-20                          0.1037
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-200                         0.3202
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-264                         0.0145
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-89                          0.8161
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-416                         0.7737
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-125                         0.7148
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-787                         0.5347
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-22                          0.6991
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-352                         0.9529
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-190                         0.3977
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-476                         0.5978
+2026-04-14 19:01:49 | INFO     | __main__ |     CWE-287                         0.4049
+2026-04-14 19:01:49 | INFO     | __main__ |     Other                           0.5595
+2026-04-14 19:01:49 | INFO     | __main__ | Training complete.

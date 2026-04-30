@@ -16,7 +16,7 @@ class DataConfig:
     processed_data_dir: str = "data/processed"
     max_vocab_size: int = 50000
     max_seq_length: int = 256
-    bert_max_seq_length: int = 512
+    bert_max_seq_length: int = 128
     test_size: float = 0.15
     val_size: float = 0.15
     min_class_samples: int = 50

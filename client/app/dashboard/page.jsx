@@ -238,7 +238,7 @@ export default function DashboardPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/stats", { cache: "no-store" });
+        const res = await fetch("http://127.0.0.1:8000/stats", { cache: "no-store" });
         const payload = await res.json().catch(() => null);
         if (cancelled) return;
         if (!res.ok) setError(payload?.error || `Request failed (${res.status})`);

@@ -1,6 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+
+const MODEL_LABELS = {
+  cnn: "CNN",
+  lstm: "LSTM",
+  bert: "BERT",
+  ensemble: "Ensemble (all)",
+};
 
 const SAMPLES = [
   "A buffer overflow vulnerability in the HTTP server component of Apache 2.4.49 allows remote attackers to execute arbitrary code via crafted request headers.",
@@ -180,6 +187,9 @@ function toMarkdown(result) {
   lines.push(`- **CWE Category:** ${s.cwe || "—"}`);
   lines.push(`- **Confidence:** ${pct(s.confidence)}%`);
   lines.push(`- **Source:** ${s.source || "retrieval"}`);
+  if (s.model) lines.push(`- **Model:** ${s.model}`);
+  if (s.ensemble_members?.length)
+    lines.push(`- **Ensemble members:** ${s.ensemble_members.join(", ")}`);
   lines.push("");
   if (sims.length) {
     lines.push(`## Top ${sims.length} Similar CVEs`);
@@ -213,6 +223,30 @@ export default function AnalyzerForm() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [modelOptions, setModelOptions] = useState([]);
+  const [model, setModel] = useState("auto");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/models", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        const opts = (Array.isArray(data?.options) ? data.options : []).filter(
+          (o) => o !== "retrieval"
+        );
+        setModelOptions(opts);
+        if (data?.default && data.default !== "retrieval") setModel(data.default);
+      } catch {
+        // backend unreachable — dropdown stays at "Auto" only
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const analyze = async () => {
     if (!text.trim()) return;
@@ -220,10 +254,10 @@ export default function AnalyzerForm() {
     setError("");
     setResult(null);
     try {
-      const res = await fetch("/api/analyze", {
+      const res = await fetch("http://127.0.0.1:8000/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text.trim() }),
+        body: JSON.stringify({ description: text.trim(), model }),
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok) throw new Error(payload?.error || `Request failed (${res.status})`);
@@ -332,7 +366,55 @@ export default function AnalyzerForm() {
           onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.1)")}
         />
 
-        <div style={{ display: "flex", gap: 12, marginTop: 18, flexWrap: "wrap" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 12,
+            marginTop: 18,
+            flexWrap: "wrap",
+            alignItems: "center",
+          }}
+        >
+          <label
+            htmlFor="model-select"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              fontSize: 12,
+              color: "#888",
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+            }}
+          >
+            Model
+            <select
+              id="model-select"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              style={{
+                padding: "10px 14px",
+                borderRadius: 10,
+                background: "rgba(0,0,0,0.4)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                color: "#fff",
+                fontSize: 13,
+                fontWeight: 600,
+                fontFamily: "inherit",
+                outline: "none",
+                cursor: "pointer",
+                minWidth: 160,
+              }}
+            >
+              <option value="auto">Auto (default)</option>
+              {modelOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {MODEL_LABELS[opt] || opt.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             onClick={analyze}
             disabled={loading || !text.trim()}
@@ -425,6 +507,10 @@ export default function AnalyzerForm() {
                   }}
                 >
                   Source · {s.source}
+                  {s.model ? ` · ${MODEL_LABELS[s.model] || s.model.toUpperCase()}` : ""}
+                  {s.ensemble_members?.length
+                    ? ` (${s.ensemble_members.join(" + ")})`
+                    : ""}
                 </span>
               </div>
 

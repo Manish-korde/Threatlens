@@ -1,15 +1,25 @@
 "use client";
+import * as React from "react";
 import { motion } from "motion/react";
 
-/*
- * ArchitectureDiagram — single compact card that fits in one viewport
- * alongside the hero text. Everything is inside ONE glass-card:
- *   1. Horizontal pipeline strip (icons)
- *   2. Neural network SVG
- *   3. Output row
- */
-
 export default function ArchitectureDiagram() {
+  const [health, setHealth] = React.useState(null);
+
+  React.useEffect(() => {
+    fetch("http://127.0.0.1:8000/health", { cache: "no-store" })
+      .then((r) => r.json())
+      .catch(() => null)
+      .then(setHealth);
+  }, []);
+  const [health, setHealth] = React.useState(null);
+
+  React.useEffect(() => {
+    fetch("http://127.0.0.1:8000/health", { cache: "no-store" })
+      .then((r) => r.json())
+      .catch(() => null)
+      .then(setHealth);
+  }, []);
+
   /* ---- Neural Network layers ---- */
   const layers = [
     { label: "Input",  x: 55,  nodes: [45, 85, 125, 165, 205], color: "#999" },
@@ -166,16 +176,15 @@ export default function ArchitectureDiagram() {
         borderTop: "1px solid rgba(255,255,255,.06)",
       }}>
         {[
-          { name: "Vuln Type", ex: "SQL Injection", col: "#db0000" },
-          { name: "Severity",  ex: "Critical 9.8",  col: "#f59e0b" },
-          { name: "CWE",       ex: "CWE-89",        col: "#22c55e" },
+          { name: "Vuln Type", col: "#db0000" },
+          { name: "Severity",  col: "#f59e0b" },
+          { name: "CWE",       col: "#22c55e" },
         ].map((o) => (
           <div key={o.name} style={{
             textAlign: "center", padding: "8px 6px", borderRadius: 10,
             background: "rgba(255,255,255,.02)", border: `1px solid ${o.col}22`,
           }}>
             <div style={{ fontSize: 10, fontWeight: 600, color: o.col, marginBottom: 2 }}>{o.name}</div>
-            <div style={{ fontSize: 10, color: "#666", fontFamily: "var(--font-mono, monospace)" }}>{o.ex}</div>
           </div>
         ))}
       </div>
@@ -185,9 +194,21 @@ export default function ArchitectureDiagram() {
         padding: "8px 16px", fontSize: 11, color: "#666",
         borderTop: "1px solid rgba(255,255,255,.06)",
         background: "rgba(0,0,0,.3)", fontFamily: "var(--font-mono, monospace)",
+        display: "flex", alignItems: "center", gap: 8,
       }}>
-        <span className="text-success">$</span> model.predict(cve_text) →{" "}
-        <span style={{ color: "#999" }}>Buffer Overflow | 9.8 | CWE-120</span>
+        <span
+          style={{
+            width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
+            background: health?.status === "ok" ? "#22c55e" : "#ef4444",
+          }}
+        />
+        <span>
+          {health === null
+            ? "connecting to api..."
+            : health.status === "ok"
+            ? `api ready · models: ${health.model_type || "retrieval-only"}`
+            : "api offline"}
+        </span>
       </div>
     </motion.div>
   );

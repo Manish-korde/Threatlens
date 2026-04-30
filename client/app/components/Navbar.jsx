@@ -12,12 +12,24 @@ const LINKS = [
 export default function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  const [apiStatus, setApiStatus] = useState(null); // null=checking, true=ok, false=down
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    const check = () =>
+      fetch("http://127.0.0.1:8000/health", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => setApiStatus(d?.status === "ok"))
+        .catch(() => setApiStatus(false));
+    check();
+    const id = setInterval(check, 15000);
+    return () => clearInterval(id);
+  }, [])
 
   return (
     <nav
@@ -111,15 +123,14 @@ export default function Navbar() {
           }}
         >
           <span
-            className="pulse-dot"
             style={{
               width: 8,
               height: 8,
               borderRadius: "50%",
-              background: "#22c55e",
+              background: apiStatus === null ? "#f59e0b" : apiStatus ? "#22c55e" : "#ef4444",
             }}
           />
-          API Online
+          {apiStatus === null ? "Checking..." : apiStatus ? "API Online" : "API Offline"}
         </div>
       </div>
     </nav>
