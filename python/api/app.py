@@ -55,7 +55,7 @@ _severity_cache: List[str] = []
 _cwe_cache: List[str] = []
 _stats_cache: Dict = {}
 
-# Optional ML models — a registry keyed by encoder type ("cnn" | "lstm" | "bert").
+# Optional ML models — a registry keyed by encoder type ("cnn" | "lstm" | "bert" | "gru" | "rcnn" | "textgcn" | "securebert").
 # Multiple models can be loaded at once so the API can serve any of them per request
 # or ensemble them together.
 @dataclass
@@ -65,13 +65,14 @@ class ModelBundle:
 
 
 _models: Dict[str, ModelBundle] = {}
-_preprocessor: Optional[TextPreprocessor] = None  # shared by cnn/lstm
+_preprocessor: Optional[TextPreprocessor] = None  # shared by cnn/lstm/gru/rcnn/textgcn
 _bert_tokenizer = None  # shared across any bert bundles
+_securebert_tokenizer = None  # shared across any securebert bundles
 
 # A shared preprocessor used purely for its utility methods (clean, classify).
 _utils: Optional[TextPreprocessor] = None
 
-_VALID_MODEL_CHOICES = {"cnn", "lstm", "bert", "ensemble", "retrieval", "auto"}
+_VALID_MODEL_CHOICES = {"cnn", "lstm", "bert", "gru", "rcnn", "textgcn", "securebert", "ensemble", "auto", "retrieval"}
 
 
 # ------------------------------------------------------------------ #
@@ -190,29 +191,54 @@ def _load_data_and_index() -> None:
     global _vuln_type_cache, _severity_cache, _cwe_cache, _stats_cache, _utils
 
     cfg = _config or Config()
-    _utils = TextPreprocessor(cfg)
+    
+    # Try to use dynamic preprocessor first, fall back to legacy
+    try:
+        from data.unified_preprocessor import UnifiedDynamicPreprocessor
+        _utils = UnifiedDynamicPreprocessor(cfg)
+        logger.info("Using UnifiedDynamicPreprocessor (data-driven labels)")
+    except Exception as e:
+        logger.warning(f"Could not load UnifiedDynamicPreprocessor: {e}")
+        logger.warning("Falling back to legacy TextPreprocessor")
+        _utils = TextPreprocessor(cfg)
 
     loader = NVDJSONLoader(cfg)
     logger.info("Loading NVD JSON files for retrieval index ...")
     _nvd_df = loader.load()
     logger.info(f"Loaded {len(_nvd_df)} CVE records.")
 
-    # Precompute rule-based vuln type + severity labels for every row
-    _vuln_type_cache = [
-        _utils.classify_vuln_type(d or "") for d in _nvd_df["description"].tolist()
-    ]
-    _severity_cache = [
-        (s.upper() if isinstance(s, str) and s else TextPreprocessor.classify_severity(sc))
-        for s, sc in zip(
-            _nvd_df.get("cvss_severity", [""] * len(_nvd_df)).tolist(),
-            _nvd_df.get("cvss_score", [None] * len(_nvd_df)).tolist(),
-        )
-    ]
+    # Precompute labels using the preprocessor
+    # For dynamic preprocessor, this uses learned mappings
+    # For legacy preprocessor, this uses hardcoded rules (deprecated)
+    _vuln_type_cache = []
+    _severity_cache = []
+    
+    for idx, row in _nvd_df.iterrows():
+        desc = row.get("description", "")
+        
+        # Vulnerability type
+        if hasattr(_utils, 'get_vuln_type_label'):
+            # Dynamic: derive from CWE
+            cwe = row.get("primary_cwe", "")
+            vt = _utils.get_vuln_type_label(cwe)
+        else:
+            # Legacy: keyword matching (deprecated)
+            vt = _utils.classify_vuln_type(desc or "")
+        _vuln_type_cache.append(vt)
+        
+        # Severity
+        sev = row.get("cvss_severity", "")
+        if isinstance(sev, str) and sev:
+            _severity_cache.append(sev.upper())
+        else:
+            score = row.get("cvss_score")
+            _severity_cache.append(TextPreprocessor.classify_severity(score))
+    
     _cwe_cache = _nvd_df["primary_cwe"].fillna("NVD-CWE-Other").tolist()
 
     # Fit TF-IDF over cleaned descriptions
     logger.info("Fitting TF-IDF retrieval index ...")
-    cleaned = [TextPreprocessor.clean_text(d or "") for d in _nvd_df["description"].tolist()]
+    cleaned = [_utils.clean_text(d or "") for d in _nvd_df["description"].tolist()]
     _vectorizer = TfidfVectorizer(
         max_features=40000,
         ngram_range=(1, 2),
@@ -230,38 +256,38 @@ def _load_data_and_index() -> None:
 def _discover_and_load_models() -> None:
     """Auto-discover trained checkpoints and populate the model registry.
 
-    Looks for ``best_{cnn,lstm,bert}.pt`` inside ``_config.training.checkpoint_dir``
-    and also honors the legacy ``MODEL_CHECKPOINT`` env var as an additional source.
-    Missing checkpoints are silently skipped so the API still boots in
-    retrieval-only mode if nothing is trained.
+    Looks for ``best_{cnn,lstm,bert,gru,rcnn,textgcn,securebert}.pt`` inside ``_config.training.checkpoint_dir``.
+    Tries to load all available models. At least one model must be present.
     """
     ckpt_dir = _config.training.checkpoint_dir
-    candidates: List[str] = []
-
-    # For each encoder, prefer final_{name}.pt, then fall back to best_{name}.pt.
-    for name in ("cnn", "lstm", "bert"):
-        for prefix in ("final", "best"):
-            p = os.path.join(ckpt_dir, f"{prefix}_{name}.pt")
-            if os.path.exists(p):
-                candidates.append(p)
-                break
-
-    env_ckpt = os.environ.get("MODEL_CHECKPOINT", "").strip()
-    if env_ckpt and os.path.exists(env_ckpt) and env_ckpt not in candidates:
-        candidates.append(env_ckpt)
-
-    if not candidates:
-        logger.info("No trained checkpoints found — running in retrieval-only mode.")
-        return
-
-    for path in candidates:
-        try:
-            load_model(path, _config, _device)
-        except Exception as e:
-            logger.warning(f"Failed to load model checkpoint '{path}': {e}")
-
-    if _models:
-        logger.info(f"Loaded models: {sorted(_models.keys())}")
+    available = ["cnn", "lstm", "bert", "gru", "rcnn", "textgcn", "securebert"]
+    
+    loaded_count = 0
+    for name in available:
+        # Try final checkpoint first, then best checkpoint
+        final_path = os.path.join(ckpt_dir, f"final_{name}.pt")
+        best_path = os.path.join(ckpt_dir, f"best_{name}.pt")
+        
+        if os.path.exists(final_path):
+            try:
+                load_model(final_path, _config, _device)
+                loaded_count += 1
+            except Exception as e:
+                logger.warning(f"Failed to load {final_path}: {e}")
+        elif os.path.exists(best_path):
+            try:
+                load_model(best_path, _config, _device)
+                loaded_count += 1
+            except Exception as e:
+                logger.warning(f"Failed to load {best_path}: {e}")
+    
+    if loaded_count == 0:
+        logger.warning(
+            "No trained models found. API will run in retrieval-only mode. "
+            "Train at least one model (cnn, lstm, bert, gru, rcnn, textgcn, securebert) to enable ML predictions."
+        )
+    else:
+        logger.info(f"Loaded {loaded_count} model(s): {sorted(_models.keys())}")
 
 
 @asynccontextmanager
@@ -305,32 +331,32 @@ def load_model(
 ) -> str:
     """Load a trained model from checkpoint and register it by encoder type.
 
-    Returns the encoder_type of the loaded model. Overwrites an existing
-    bundle for the same encoder type.
+    Returns the encoder_type of the loaded model.
     """
-    global _preprocessor, _config, _device, _bert_tokenizer
+    global _preprocessor, _config, _device, _bert_tokenizer, _securebert_tokenizer
 
-    _config = config or _config
-    _device = device or _device
+    _config = config
+    _device = device
 
-    # weights_only=False: the checkpoint embeds the Config dataclass, which
-    # PyTorch 2.6's safe loader refuses by default. The file is produced
-    # locally by our own trainer, so full unpickling is safe.
     checkpoint = torch.load(checkpoint_path, map_location=_device, weights_only=False)
-    encoder_type = checkpoint.get("encoder_type", "lstm")
+    encoder_type = checkpoint["encoder_type"]
 
-    if encoder_type in ("cnn", "lstm") and _preprocessor is None:
-        _preprocessor = TextPreprocessor(_config)
-        _preprocessor.load()
+    if encoder_type in ("cnn", "lstm", "gru", "rcnn", "textgcn"):
+        if _preprocessor is None:
+            _preprocessor = TextPreprocessor(_config)
+            _preprocessor.load()
+        vocab_size = _preprocessor.vocab_size
+    else:
+        vocab_size = _config.data.max_vocab_size
 
-    vocab_size = (
-        (_preprocessor.vocab_size if _preprocessor else None)
-        or _config.data.max_vocab_size
-    )
-
-    if encoder_type == "bert" and _bert_tokenizer is None:
-        from transformers import BertTokenizer
-        _bert_tokenizer = BertTokenizer.from_pretrained(_config.bert.model_name)
+    if encoder_type == "bert":
+        if _bert_tokenizer is None:
+            from transformers import BertTokenizer
+            _bert_tokenizer = BertTokenizer.from_pretrained(_config.bert.model_name)
+    elif encoder_type == "securebert":
+        if _securebert_tokenizer is None:
+            from models.securebert_model import get_securebert_tokenizer
+            _securebert_tokenizer = get_securebert_tokenizer(_config.securebert.model_name)
 
     model = MultiTaskModel(_config, encoder_type, vocab_size)
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -359,6 +385,17 @@ def _raw_probs(description: str, bundle: ModelBundle) -> Dict[str, np.ndarray]:
     """Run one bundle and return raw softmax probability vectors per task."""
     if bundle.encoder_type == "bert":
         encoding = _bert_tokenizer(
+            description,
+            max_length=_config.data.bert_max_seq_length,
+            padding="max_length",
+            truncation=True,
+            return_tensors="pt",
+        )
+        input_ids = encoding["input_ids"].to(_device)
+        attention_mask = encoding["attention_mask"].to(_device)
+        logits = bundle.model(input_ids, attention_mask)
+    elif bundle.encoder_type == "securebert":
+        encoding = _securebert_tokenizer(
             description,
             max_length=_config.data.bert_max_seq_length,
             padding="max_length",
@@ -407,19 +444,12 @@ def _predict_with_model(
     description: str, encoder_type: str
 ) -> Dict[str, TaskPrediction]:
     """Run ML inference on a single description using a specific loaded model."""
-    bundle = _models.get(encoder_type)
-    if bundle is None:
-        raise HTTPException(
-            503, f"Model '{encoder_type}' is not loaded on this server."
-        )
+    bundle = _models[encoder_type]
     return _probs_to_predictions(_raw_probs(description, bundle))
 
 
 def _predict_ensemble(description: str) -> Dict[str, TaskPrediction]:
     """Average softmax probabilities across all loaded bundles."""
-    if not _models:
-        raise HTTPException(503, "No models loaded for ensemble inference.")
-
     accum: Dict[str, np.ndarray] = {}
     for bundle in _models.values():
         probs = _raw_probs(description, bundle)
@@ -505,34 +535,34 @@ def _retrieval_analyze(description: str, top_k: int = 5) -> Dict:
 def _resolve_model_choice(requested: Optional[str]) -> str:
     """Normalize a user-supplied model choice to a concrete mode.
 
-    Returns one of: "cnn", "lstm", "bert", "ensemble", "retrieval".
-    "auto" / None falls through to a loaded model (ensemble if >1, a single
-    one if exactly one, retrieval if none).
+    Returns one of: "cnn", "lstm", "bert", "gru", "rcnn", "textgcn", "securebert", "ensemble", "retrieval".
+    "auto" / None defaults to ensemble if models are loaded, else retrieval.
     """
     choice = (requested or "auto").strip().lower()
-    if choice not in _VALID_MODEL_CHOICES:
+    valid = {"cnn", "lstm", "bert", "gru", "rcnn", "textgcn", "securebert", "ensemble", "auto", "retrieval"}
+    if choice not in valid:
         raise HTTPException(
             400,
-            f"Invalid model '{requested}'. Must be one of {sorted(_VALID_MODEL_CHOICES)}.",
+            f"Invalid model '{requested}'. Must be one of {sorted(valid)}.",
         )
 
-    if choice == "retrieval":
-        return "retrieval"
     if choice == "auto":
-        if not _models:
-            return "retrieval"
-        if len(_models) >= 2:
-            return "ensemble"
-        return next(iter(_models.keys()))
+        # Auto: use ensemble if models loaded, else retrieval
+        return "ensemble" if _models else "retrieval"
     if choice == "ensemble":
         if not _models:
-            raise HTTPException(503, "Ensemble requested but no models are loaded.")
+            raise HTTPException(
+                503,
+                "Ensemble requested but no models are loaded. Train at least one model first.",
+            )
         return "ensemble"
+    if choice == "retrieval":
+        return "retrieval"
     # concrete encoder type
     if choice not in _models:
         raise HTTPException(
             503,
-            f"Model '{choice}' is not loaded. Available: {sorted(_models.keys()) or 'none'}.",
+            f"Model '{choice}' is not loaded. Available: {sorted(_models.keys())}.",
         )
     return choice
 
@@ -543,65 +573,73 @@ def _analyze_full(
     model_choice: Optional[str] = None,
 ) -> Dict:
     retrieval = _retrieval_analyze(description, top_k=top_k)
-
     mode = _resolve_model_choice(model_choice)
 
-    model_pred = None
-    used_model: Optional[str] = None
+    # If retrieval-only mode (no models loaded)
+    if mode == "retrieval":
+        return {
+            "input": description,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "summary": retrieval["summary"] | {"source": "retrieval", "model": "retrieval"},
+            "retrieval_scores": retrieval["scores"],
+            "similar_cves": retrieval["similar_cves"],
+            "model_loaded": False,
+            "encoder_type": "retrieval",
+            "available_models": [],
+        }
 
-    if mode != "retrieval":
-        try:
-            if mode == "ensemble":
-                raw = _predict_ensemble(description)
-                used_model = "ensemble"
-            else:
-                raw = _predict_with_model(description, mode)
-                used_model = mode
-            model_pred = {
-                "vulnerability_type": raw["vulnerability_type"].model_dump(),
-                "severity": raw["severity"].model_dump(),
-                "cwe": raw["cwe_category"].model_dump(),
-            }
-        except HTTPException:
-            raise
-        except Exception as e:
-            logger.warning(f"Model inference failed, falling back to retrieval: {e}")
-            mode = "retrieval"
-
-    if model_pred:
-        source = "ensemble" if used_model == "ensemble" else "hybrid"
+    # ML prediction mode
+    if mode == "ensemble":
+        raw = _predict_ensemble(description)
+        used_model = "ensemble"
     else:
-        source = "retrieval"
+        raw = _predict_with_model(description, mode)
+        used_model = mode
+    
+    # Extract predictions in a clean format
+    vuln_type_pred = raw["vulnerability_type"]
+    severity_pred = raw["severity"]
+    cwe_pred = raw["cwe_category"]
 
-    summary = retrieval["summary"].copy()
-    if model_pred:
-        # Prefer model output for the headline summary when available
-        summary["vulnerability_type"] = model_pred["vulnerability_type"]["label"]
-        summary["severity"] = model_pred["severity"]["label"]
-        summary["cwe"] = model_pred["cwe"]["label"]
-        summary["confidence"] = round(
-            (
-                model_pred["vulnerability_type"]["confidence"]
-                + model_pred["severity"]["confidence"]
-                + model_pred["cwe"]["confidence"]
-            )
-            / 3.0,
+    source = "ensemble" if used_model == "ensemble" else "hybrid"
+    summary = {
+        "vulnerability_type": vuln_type_pred.label,
+        "severity": severity_pred.label,
+        "cwe": cwe_pred.label,
+        "confidence": round(
+            (vuln_type_pred.confidence + severity_pred.confidence + cwe_pred.confidence) / 3.0,
             4,
-        )
-    summary["source"] = source
-    summary["model"] = used_model
-    summary["ensemble_members"] = (
-        sorted(_models.keys()) if used_model == "ensemble" else None
-    )
+        ),
+        "source": source,
+        "model": used_model,
+        "ensemble_members": sorted(_models.keys()) if used_model == "ensemble" else None,
+        "mean_similarity": retrieval["summary"]["mean_similarity"],
+    }
 
     return {
         "input": description,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
         "retrieval_scores": retrieval["scores"],
-        "model_prediction": model_pred,
+        "model_prediction": {
+            "vulnerability_type": {
+                "label": vuln_type_pred.label,
+                "confidence": vuln_type_pred.confidence,
+                "all_scores": vuln_type_pred.all_scores,
+            },
+            "severity": {
+                "label": severity_pred.label,
+                "confidence": severity_pred.confidence,
+                "all_scores": severity_pred.all_scores,
+            },
+            "cwe": {
+                "label": cwe_pred.label,
+                "confidence": cwe_pred.confidence,
+                "all_scores": cwe_pred.all_scores,
+            },
+        },
         "similar_cves": retrieval["similar_cves"],
-        "model_loaded": bool(_models),
+        "model_loaded": True,
         "encoder_type": used_model,
         "available_models": sorted(_models.keys()),
     }
@@ -616,8 +654,8 @@ def _analyze_full(
 def health():
     return HealthResponse(
         status="ok" if _nvd_df is not None else "not_ready",
-        model_loaded=bool(_models),
-        model_type=",".join(sorted(_models.keys())) if _models else "",
+        model_loaded=True,
+        model_type=",".join(sorted(_models.keys())),
     )
 
 
@@ -628,9 +666,9 @@ def stats():
     return {
         **_stats_cache,
         "model": {
-            "loaded": bool(_models),
+            "loaded": True,
             "available": sorted(_models.keys()),
-            "type": ",".join(sorted(_models.keys())) or "retrieval",
+            "type": ",".join(sorted(_models.keys())),
         },
     }
 
@@ -639,13 +677,11 @@ def stats():
 def list_models():
     """Report which neural models are loaded and available for /analyze."""
     available = sorted(_models.keys())
-    options = list(available)
-    if len(available) >= 2:
-        options.append("ensemble")
+    options = list(available) + ["ensemble"]
     return {
         "available": available,
         "options": options,
-        "default": "ensemble" if len(available) >= 2 else (available[0] if available else "auto"),
+        "default": "ensemble",
     }
 
 

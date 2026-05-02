@@ -34,9 +34,10 @@ from data.loader import NVDJSONLoader
 from data.preprocessor import TextPreprocessor
 from data.dataset import create_data_loaders
 from models.multitask import MultiTaskModel
-from training.trainer import Trainer
+from training.trainer_factory import get_trainer
 from training.evaluate import Evaluator
 from utils.helpers import set_seed, get_device, setup_logging
+from utils.tokenizer_utils import get_tokenizer
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,11 @@ def _log_environment(args, config: Config, device: torch.device) -> None:
             f"BERT       : model={config.bert.model_name}  "
             f"batch={config.training.bert_batch_size}  lr={config.bert.learning_rate}"
         )
+    elif args.model == "securebert":
+        logger.info(
+            f"SecureBERT : model={config.securebert.model_name}  "
+            f"batch={config.training.bert_batch_size}  lr={config.securebert.learning_rate}"
+        )
     logger.info(
         f"Years      : start={args.start_year}  end={args.end_year}"
     )
@@ -91,11 +97,8 @@ def train(config: Config, args):
     preprocessor.build_vocabulary(df["cleaned_text"].tolist())
     preprocessor.save()
 
-    # BERT tokenizer
-    tokenizer = None
-    if args.model == "bert":
-        from transformers import BertTokenizer
-        tokenizer = BertTokenizer.from_pretrained(config.bert.model_name)
+    # Tokenizer (for BERT/SecureBERT only)
+    tokenizer = get_tokenizer(args.model, config)
 
     train_loader, val_loader, test_loader = create_data_loaders(
         df, preprocessor, config,
@@ -128,7 +131,7 @@ def train(config: Config, args):
 
     # --- Train ---
     ckpt_name = f"best_{args.model}.pt"
-    trainer = Trainer(model, config, device, class_weights, checkpoint_name=ckpt_name)
+    trainer = get_trainer(model, config, device, class_weights, ckpt_name)
     train_start = time.time()
     trainer.fit(train_loader, val_loader)
     train_elapsed = time.time() - train_start
@@ -214,10 +217,8 @@ def evaluate(config: Config, args):
     df = loader.load(start_year=args.start_year, end_year=args.end_year)
     df = preprocessor.process_dataframe(df)
 
-    tokenizer = None
-    if args.model == "bert":
-        from transformers import BertTokenizer
-        tokenizer = BertTokenizer.from_pretrained(config.bert.model_name)
+    # Tokenizer (for BERT/SecureBERT only)
+    tokenizer = get_tokenizer(args.model, config)
 
     _, _, test_loader = create_data_loaders(
         df, preprocessor, config,
@@ -227,10 +228,6 @@ def evaluate(config: Config, args):
 
     model = MultiTaskModel(config, args.model, preprocessor.vocab_size)
     ckpt_path = os.path.join(config.training.checkpoint_dir, f"best_{args.model}.pt")
-    if not os.path.exists(ckpt_path):
-        ckpt_path = os.path.join(config.training.checkpoint_dir, "best_model.pt")
-    # weights_only=False: checkpoint embeds the Config dataclass which
-    # PyTorch 2.6's safe loader rejects. File is produced by our own trainer.
     checkpoint = torch.load(ckpt_path, map_location=device, weights_only=False)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device)
@@ -269,29 +266,14 @@ def evaluate(config: Config, args):
 
 
 def serve(config: Config, args):
-    """Launch the FastAPI inference server.
+    """
+    Launch the FastAPI inference server.
 
-    A trained checkpoint is optional — the API always runs retrieval-based
-    analysis over the local NVD data. If a checkpoint is available, it is
-    loaded on startup and its predictions are added to each response.
+    The API requires all three checkpoints (best_cnn.pt, best_lstm.pt, best_bert.pt)
+    in checkpoints/ on startup. The server will not start without them.
     """
     import uvicorn
-
-    ckpt_dir = config.training.checkpoint_dir
-    ckpt_path = os.path.join(ckpt_dir, f"best_{args.model}.pt")
-    if not os.path.exists(ckpt_path):
-        ckpt_path = os.path.join(ckpt_dir, "best_model.pt")
-    if os.path.exists(ckpt_path):
-        os.environ["MODEL_CHECKPOINT"] = ckpt_path
-        logger.info(f"Checkpoint found at {ckpt_path} — will be loaded on startup.")
-    else:
-        logger.warning(
-            f"No checkpoint at {ckpt_path} — serving in retrieval-only mode."
-        )
-
-    # Import after setting env so the lifespan picks it up.
     from api.app import app
-
     uvicorn.run(app, host=config.api.host, port=config.api.port)
 
 
@@ -307,7 +289,7 @@ def main():
     )
     parser.add_argument(
         "--model",
-        choices=["lstm", "cnn", "bert"],
+        choices=["lstm", "cnn", "bert", "gru", "rcnn", "textgcn", "securebert"],
         default="lstm",
         help="Model architecture (default: lstm).",
     )

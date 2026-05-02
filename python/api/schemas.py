@@ -26,9 +26,9 @@ class VulnerabilityInput(BaseModel):
     model: Optional[str] = Field(
         None,
         description=(
-            "Which model to use: 'cnn', 'lstm', 'bert', 'ensemble' (average of all "
-            "loaded models), 'retrieval' (skip neural model), or 'auto' / None to "
-            "pick the first available loaded model."
+            "Which model to use: 'cnn', 'lstm', 'bert', 'gru', 'rcnn', 'textgcn', "
+            "'securebert', 'ensemble' (average of all loaded models), or 'auto' / None "
+            "to default to ensemble."
         ),
     )
 

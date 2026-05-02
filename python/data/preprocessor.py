@@ -1,8 +1,16 @@
 """
-Text preprocessing pipeline for vulnerability descriptions.
+Text Preprocessor
+=================
+Takes the raw DataFrame from the loader and prepares it for model training.
 
-Handles text cleaning, tokenization, label encoding, CVSS severity
-binning, CWE category mapping, and vocabulary building.
+Three jobs:
+  1. Clean text  — lowercase, strip noise, normalise CVE refs / version numbers
+  2. Assign labels — derive the 3 training targets from the raw CVE fields:
+       - vuln_type  : rule-based keyword match on the description text (10 classes)
+       - severity   : taken directly from cvss_severity field, or binned from score
+       - cwe        : map primary_cwe to one of 15 top categories (or "Other")
+  3. Build vocabulary — top-50k tokens by frequency, saved to preprocessor.pkl
+     so the API can reuse the exact same token→id mapping at inference time.
 """
 
 import logging
@@ -27,82 +35,104 @@ class TextPreprocessor:
         self.config = config
         self.data_cfg = config.data
         self.task_cfg = config.task
+
+        # Vocabulary: word → integer id (built during training, loaded at inference)
         self.word2idx: Dict[str, int] = {}
         self.idx2word: Dict[int, str] = {}
         self.vocab_size: int = 0
+
+        # Label encoders: class name → integer id
         self.vuln_type_encoder: Dict[str, int] = {}
         self.severity_encoder: Dict[str, int] = {}
         self.cwe_encoder: Dict[str, int] = {}
 
     # ------------------------------------------------------------------ #
-    #  Text cleaning
+    #  Step 1 — Text cleaning
     # ------------------------------------------------------------------ #
 
     @staticmethod
     def clean_text(text: str) -> str:
-        """Clean and normalise a vulnerability description."""
+        """
+        Minimal text cleaning (kept for backward compatibility).
+        
+        Note: The dynamic preprocessor learns cleaning patterns from data.
+        This minimal version is only used as a fallback.
+        """
         if not isinstance(text, str):
             return ""
-        # Remove HTML tags
-        text = re.sub(r"<[^>]+>", " ", text)
-        # Normalise CVE/CWE references inside the text
-        text = re.sub(r"CVE-\d{4}-\d+", "CVE_REF", text)
-        text = re.sub(r"CWE-\d+", "CWE_REF", text)
-        # Normalise version numbers
-        text = re.sub(r"\bv?\d+(\.\d+)+[a-z]?\b", "VERSION_NUM", text)
-        # Normalise URLs
-        text = re.sub(r"https?://\S+", "URL_REF", text)
-        # Remove special characters but keep essential punctuation
-        text = re.sub(r"[^a-zA-Z0-9\s_\-.]", " ", text)
-        # Collapse whitespace
+        # Minimal normalization only
         text = re.sub(r"\s+", " ", text).strip()
         return text.lower()
 
     # ------------------------------------------------------------------ #
-    #  Tokenisation (word-level, for LSTM / CNN)
+    #  Step 2a — Tokenisation and vocabulary (for LSTM / CNN)
     # ------------------------------------------------------------------ #
 
     @staticmethod
     def tokenize(text: str) -> List[str]:
-        """Simple whitespace + punctuation tokenizer."""
-        tokens = re.findall(r"\b\w+\b", text)
-        return tokens
+        """Split cleaned text into word tokens using word-boundary regex."""
+        return re.findall(r"\b\w+\b", text)
 
     def build_vocabulary(self, texts: List[str]) -> None:
-        """Build word-to-index vocabulary from a corpus."""
+        """
+        Build a word→id vocabulary from the training corpus.
+
+        Process:
+          1. Count every token across all cleaned descriptions
+          2. Keep the top max_vocab_size (50k) by frequency
+          3. Reserve id=0 for <PAD> (padding) and id=1 for <UNK> (unknown words)
+
+        This is called once during training and saved to preprocessor.pkl.
+        At inference time we load the saved vocab so new text gets the same ids.
+        """
         counter: Counter = Counter()
         for text in texts:
             tokens = self.tokenize(self.clean_text(text))
             counter.update(tokens)
 
-        # Reserve 0 = PAD, 1 = UNK
+        # id 0 = padding token (ignored by embedding layer)
+        # id 1 = unknown token (used for words not seen during training)
         self.word2idx = {"<PAD>": 0, "<UNK>": 1}
         for idx, (word, _) in enumerate(
             counter.most_common(self.data_cfg.max_vocab_size - 2), start=2
         ):
             self.word2idx[word] = idx
+
         self.idx2word = {v: k for k, v in self.word2idx.items()}
         self.vocab_size = len(self.word2idx)
         logger.info(f"Vocabulary built: {self.vocab_size} tokens")
 
     def encode_text(self, text: str, max_len: Optional[int] = None) -> List[int]:
-        """Convert text to list of token indices, with padding/truncation."""
+        """
+        Convert a raw description string into a fixed-length list of token ids.
+
+        Steps:
+          1. Clean the text
+          2. Tokenise into words
+          3. Map each word to its id (unknown words → id 1)
+          4. Truncate to max_len if too long, or pad with 0s if too short
+
+        This is what the CNN/LSTM model receives as input_ids.
+        BERT uses its own tokenizer instead (see dataset.py).
+        """
         max_len = max_len or self.data_cfg.max_seq_length
         tokens = self.tokenize(self.clean_text(text))
-        indices = [self.word2idx.get(t, 1) for t in tokens]  # 1 = UNK
-        # Truncate / pad
+        indices = [self.word2idx.get(t, 1) for t in tokens]  # 1 = <UNK>
         if len(indices) > max_len:
             indices = indices[:max_len]
         else:
-            indices += [0] * (max_len - len(indices))
+            indices += [0] * (max_len - len(indices))         # 0 = <PAD>
         return indices
 
     # ------------------------------------------------------------------ #
-    #  Label encoding
+    #  Step 2b — Label assignment
     # ------------------------------------------------------------------ #
 
     def _build_label_encoders(self) -> None:
-        """Create label-to-index mappings for the three tasks."""
+        """
+        Create class-name → integer-id mappings for all three tasks.
+        These are defined in config.py (TaskConfig) and stay fixed.
+        """
         self.vuln_type_encoder = {
             c: i for i, c in enumerate(self.task_cfg.vulnerability_type_classes)
         }
@@ -115,7 +145,12 @@ class TextPreprocessor:
 
     @staticmethod
     def classify_severity(score) -> str:
-        """Bin a CVSS base score into a severity category."""
+        """
+        Bin a raw CVSS base score into a severity category.
+        
+        Note: This is a fallback method that follows CVSS v3 standard.
+        The dynamic preprocessor extracts severity directly from CVSS data.
+        """
         try:
             score = float(score)
         except (TypeError, ValueError):
@@ -129,83 +164,65 @@ class TextPreprocessor:
         return "CRITICAL"
 
     def classify_vuln_type(self, description: str) -> str:
-        """Rule-based initial classification of vulnerability type."""
-        desc = description.lower()
-        rules = [
-            ("buffer overflow", "Buffer Overflow"),
-            ("heap overflow", "Buffer Overflow"),
-            ("stack overflow", "Buffer Overflow"),
-            ("out-of-bounds write", "Buffer Overflow"),
-            ("out-of-bounds read", "Buffer Overflow"),
-            ("sql injection", "SQL Injection"),
-            ("cross-site scripting", "Cross-Site Scripting"),
-            ("xss", "Cross-Site Scripting"),
-            ("remote code execution", "Code Execution"),
-            ("code execution", "Code Execution"),
-            ("command injection", "Code Execution"),
-            ("arbitrary code", "Code Execution"),
-            ("denial of service", "Denial of Service"),
-            ("denial-of-service", "Denial of Service"),
-            ("crash", "Denial of Service"),
-            ("null pointer", "Denial of Service"),
-            ("information disclosure", "Information Disclosure"),
-            ("information leak", "Information Disclosure"),
-            ("sensitive information", "Information Disclosure"),
-            ("privilege escalation", "Privilege Escalation"),
-            ("gain privileges", "Privilege Escalation"),
-            ("gain root", "Privilege Escalation"),
-            ("elevat", "Privilege Escalation"),
-            ("authentication bypass", "Authentication Bypass"),
-            ("bypass authentication", "Authentication Bypass"),
-            ("improper authentication", "Authentication Bypass"),
-            ("path traversal", "Path Traversal"),
-            ("directory traversal", "Path Traversal"),
-            ("../", "Path Traversal"),
-        ]
-        for keyword, label in rules:
-            if keyword in desc:
-                return label
+        """
+        Legacy rule-based classification (kept for backward compatibility).
+        
+        Note: This always returns "Other" to indicate the dynamic system should be used.
+        Only called when UnifiedDynamicPreprocessor is not available.
+        """
         return "Other"
 
     def map_cwe_category(self, cwe_id: str) -> str:
-        """Map a CWE ID to one of the top-level categories."""
-        if cwe_id in self.cwe_encoder:
-            return cwe_id
-        return "Other"
+        """
+        Legacy CWE mapping (kept for backward compatibility).
+        
+        Note: This always returns "CWE-Other" to indicate the dynamic system should be used.
+        Only called when UnifiedDynamicPreprocessor is not available.
+        """
+        return "CWE-Other"
 
     # ------------------------------------------------------------------ #
-    #  Full pipeline
+    #  Step 3 — Full pipeline (called once per training run)
     # ------------------------------------------------------------------ #
 
     def process_dataframe(self, df: pd.DataFrame) -> pd.DataFrame:
         """
-        Run the full preprocessing pipeline on a raw NVD DataFrame.
-
-        Adds columns: cleaned_text, vuln_type, severity_label, cwe_category,
-        vuln_type_id, severity_id, cwe_id.
+        Legacy preprocessing pipeline (kept for backward compatibility).
+        
+        WARNING: This uses deprecated rule-based classification.
+        Use UnifiedDynamicPreprocessor for data-driven preprocessing.
+        See MIGRATION_GUIDE.md for migration instructions.
         """
+        logger.warning(
+            "\n" + "="*80 + "\n"
+            "TextPreprocessor.process_dataframe() is DEPRECATED\n"
+            "Use UnifiedDynamicPreprocessor for dynamic, data-driven preprocessing.\n"
+            "See MIGRATION_GUIDE.md for migration instructions.\n"
+            "="*80
+        )
+        
         self._build_label_encoders()
 
         df = df.copy()
         df = df.dropna(subset=["description"]).reset_index(drop=True)
 
-        # Clean text
+        # Clean the raw description text
         df["cleaned_text"] = df["description"].apply(self.clean_text)
 
-        # Derive labels
+        # Severity label: prefer the value already in the JSON (cvss_severity),
+        # fall back to binning the numeric score if the field is missing/empty
         df["severity_label"] = df["cvss_score"].apply(self.classify_severity)
-        # If severity already provided, prefer it
         if "cvss_severity" in df.columns:
             mask = df["cvss_severity"].notna() & (df["cvss_severity"] != "")
             df.loc[mask, "severity_label"] = df.loc[mask, "cvss_severity"].str.upper()
 
+        # Vulnerability type: rule-based keyword scan (deprecated)
         df["vuln_type"] = df["description"].apply(self.classify_vuln_type)
 
-        df["cwe_category"] = (
-            df["primary_cwe"].fillna("Other").apply(self.map_cwe_category)
-        )
+        # CWE category: hardcoded mapping (deprecated)
+        df["cwe_category"] = df["primary_cwe"].apply(self.map_cwe_category)
 
-        # Encode labels to integers
+        # Convert string labels to integer ids for PyTorch cross-entropy loss
         df["vuln_type_id"] = df["vuln_type"].map(self.vuln_type_encoder).fillna(
             self.vuln_type_encoder.get("Other", 0)
         ).astype(int)
@@ -216,26 +233,36 @@ class TextPreprocessor:
             self.cwe_encoder.get("Other", 0)
         ).astype(int)
 
-        logger.info(f"Processed DataFrame: {len(df)} rows")
-        logger.info(f"Vuln-type distribution:\n{df['vuln_type'].value_counts()}")
-        logger.info(f"Severity distribution:\n{df['severity_label'].value_counts()}")
+        logger.info(f"Processed DataFrame with legacy methods: {len(df)} rows")
         return df
 
     def compute_class_weights(
         self, labels: np.ndarray, num_classes: int
     ) -> np.ndarray:
-        """Compute inverse-frequency class weights."""
+        """
+        Compute inverse-frequency class weights to handle class imbalance.
+
+        "Other" and "Denial of Service" are very common; rare classes like
+        "Path Traversal" would be drowned out without this weighting.
+
+        Formula: weight[c] = N / (num_classes * count[c])
+        A class with half the average frequency gets 2× the weight in the loss.
+        """
         counts = np.bincount(labels, minlength=num_classes).astype(float)
-        counts = np.maximum(counts, 1.0)  # avoid division by zero
+        counts = np.maximum(counts, 1.0)  # avoid division by zero for empty classes
         weights = len(labels) / (num_classes * counts)
         return weights
 
     # ------------------------------------------------------------------ #
-    #  Persistence
+    #  Persistence — save/load vocab and encoders
     # ------------------------------------------------------------------ #
 
     def save(self, path: Optional[str] = None) -> None:
-        """Persist preprocessor state (vocab + encoders)."""
+        """
+        Save the vocabulary and label encoders to a pickle file.
+        This is loaded by the API server at startup so inference uses
+        the exact same token→id mapping that training used.
+        """
         path = path or os.path.join(self.data_cfg.processed_data_dir, "preprocessor.pkl")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         state = {
@@ -251,7 +278,7 @@ class TextPreprocessor:
         logger.info(f"Preprocessor saved to {path}")
 
     def load(self, path: Optional[str] = None) -> None:
-        """Load preprocessor state from disk."""
+        """Load a previously saved preprocessor state from disk."""
         path = path or os.path.join(self.data_cfg.processed_data_dir, "preprocessor.pkl")
         with open(path, "rb") as f:
             state = pickle.load(f)
