@@ -3,5 +3,46 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-python/checkpoints/
-python/data/raw/
+# Python checkpoints and models
+python/checkpoints/*.pt
+python/checkpoints/*.pth
+server/checkpoints/*.pt
+server/checkpoints/*.pth
+
+# Raw data files (too large)
+server/data/raw/*.json
+server/data/raw/*.gz
+server/data/raw/*.zip
+python/data/raw/*.json
+
+# Processed data
+server/data/processed/*.pkl
+python/data/processed/*.pkl
+
+# Logs
+server/logs/*.json
+server/logs/*.txt
+python/logs/*.txt
+
+# Analytics outputs
+server/analytics/**/
+!server/analytics/scripts/
+!server/analytics/README.md
+
+# Node modules
+client/node_modules/
+client/.next/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# OS
+Thumbs.db
+
