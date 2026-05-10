@@ -1,0 +1,7 @@
+CNN that we are using is classic architecture inspired by the famous paper 
+"Convolutionsl Neural Networks for Sentence Classification" by Yoon Kim
+
+Before RCNN: 
+CNN	Fast, captures local patterns	misses long context
+LSTM	understands sequence	slower, weaker feature extraction
+so why not combine both?

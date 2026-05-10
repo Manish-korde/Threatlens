@@ -134,11 +134,20 @@ class Trainer:
             }
         }
     
-    def fit(self, train_loader, val_loader, epochs=10, model_name='model', log_dir='logs'):
+    def fit(self, train_loader, val_loader, epochs=10, model_name='model', log_dir='logs', checkpoint_dir='checkpoints'):
         """
         Train the model and log metrics
+        
+        Args:
+            train_loader: Training data loader
+            val_loader: Validation data loader
+            epochs: Number of epochs
+            model_name: Name for saving files
+            log_dir: Directory to save logs
+            checkpoint_dir: Directory to save checkpoints
         """
         Path(log_dir).mkdir(parents=True, exist_ok=True)
+        Path(checkpoint_dir).mkdir(parents=True, exist_ok=True)
         
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         log_file = Path(log_dir) / f'{model_name}_{timestamp}.json'
@@ -192,9 +201,8 @@ class Trainer:
             # Save best model
             if avg_acc > best_val_acc:
                 best_val_acc = avg_acc
-                checkpoint_dir = Path('checkpoints')
-                checkpoint_dir.mkdir(exist_ok=True)
-                torch.save(self.model.state_dict(), checkpoint_dir / f'{model_name}_best.pt')
+                checkpoint_path = Path(checkpoint_dir) / f'{model_name}_best.pt'
+                torch.save(self.model.state_dict(), checkpoint_path)
         
         print(f"Training complete. Logs saved to {log_file}")
         return self.history

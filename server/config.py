@@ -9,14 +9,13 @@ class Config:
     MAX_SEQ_LENGTH = 256
     
     # Label management
-    MIN_TYPE_SAMPLES = 100  # Minimum samples for a CWE to become its own type
-    TOP_CWE_COUNT = 150     # Number of top CWEs to keep
+    MIN_TYPE_SAMPLES = 100
+    TOP_CWE_COUNT = 150
     
     # Training
     BATCH_SIZE = 32
     LEARNING_RATE = 0.001
     EPOCHS = 10
-    TRAIN_VAL_SPLIT = 0.85
     
     # Model architectures
     EMBED_DIM = 128

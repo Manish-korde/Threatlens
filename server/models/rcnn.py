@@ -8,29 +8,34 @@ class RCNNEncoder(nn.Module):
     Combines RNN context with CNN feature extraction
     """
     
-    def __init__(self, vocab_size, embed_dim=128, hidden_dim=128, num_filters=128, dropout=0.3):
-        super().__init__()
+    def __init__(self, vocab_size, embed_dim=128, hidden_dim=128, num_filters=128, dropout=0.3): # constructor
+        super().__init__() # Initializes pytorch base model
         
         # First pass text through RNN to get contextual representations
         # Then apply CNN on top of those representations
         
-        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0)
+        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=0) # converts token IDs into vectors
         
         # BiLSTM for context
         self.lstm = nn.LSTM(
-            embed_dim,
-            hidden_dim,
-            bidirectional=True,
-            batch_first=True
+            embed_dim, # Inpue feature size
+            hidden_dim, # hidden memory size
+            bidirectional=True, # forward + backward
+            batch_first=True # input shape starts with batch
         )
         
         # CNN on top of LSTM outputs
-        self.conv = nn.Conv1d(hidden_dim * 2, num_filters, kernel_size=3, padding=1)
+        self.conv = nn.Conv1d(
+            hidden_dim * 2, # input channels 
+            num_filters, # output feature maps
+            kernel_size=3, # scans 3 words
+            padding=1 # preserves sequence length, without padding -> sequence shrinks
+        )
         
         self.dropout = nn.Dropout(dropout)
         self.output_dim = num_filters
     
-    def forward(self, x):
+    def forward(self, x): # forward pass 
         # x: [batch_size, seq_length]
         
         embedded = self.embedding(x)

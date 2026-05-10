@@ -6,8 +6,9 @@ __pycache__/
 # Python checkpoints and models
 python/checkpoints/*.pt
 python/checkpoints/*.pth
-server/checkpoints/*.pt
-server/checkpoints/*.pth
+server/checkpoints/**/*.pt
+server/checkpoints/**/*.pth
+server/checkpoints/**/*.pkl
 
 # Raw data files (too large)
 server/data/raw/*.json
@@ -20,9 +21,13 @@ server/data/processed/*.pkl
 python/data/processed/*.pkl
 
 # Logs
-server/logs/*.json
-server/logs/*.txt
+server/logs/**/*.json
+server/logs/**/*.txt
 python/logs/*.txt
+
+server/checkpoints/*.json
+server/checkpoints/*.txt
+python/checkpoints/*.pt
 
 # Analytics outputs
 server/analytics/**/
