@@ -12,7 +12,7 @@ models = {
     'GRU': 'gru_20260503_024838.json',
     'RCNN': 'rcnn_20260503_030532.json',
     'TextGCN': 'textgcn_20260503_030433.json',
-    'BERT': 'bert_20260506_112307.json',
+    'BERT': 'bert_20260508_004636.json',
     'SecureBERT': 'securebert_20260508_234835.json'
 }
 
@@ -73,16 +73,14 @@ plt.close()
 # ============================================================================
 fig, ax = plt.subplots(figsize=(12, 6))
 model_names = list(data.keys())
-type_acc = [data[name][-1]['accuracy_type'] * 100 for name in model_names]
 severity_acc = [data[name][-1]['accuracy_severity'] * 100 for name in model_names]
 cwe_acc = [data[name][-1]['accuracy_cwe'] * 100 for name in model_names]
 
 x = np.arange(len(model_names))
-width = 0.25
+width = 0.35
 
-bars1 = ax.bar(x - width, type_acc, width, label='Type', color='#1f77b4', alpha=0.8)
-bars2 = ax.bar(x, severity_acc, width, label='Severity', color='#ff7f0e', alpha=0.8)
-bars3 = ax.bar(x + width, cwe_acc, width, label='CWE', color='#2ca02c', alpha=0.8)
+bars1 = ax.bar(x - width/2, severity_acc, width, label='Severity', color='#ff7f0e', alpha=0.8)
+bars2 = ax.bar(x + width/2, cwe_acc, width, label='CWE', color='#2ca02c', alpha=0.8)
 
 ax.set_xlabel('Model', fontsize=12, fontweight='bold')
 ax.set_ylabel('Accuracy (%)', fontsize=12, fontweight='bold')
@@ -99,14 +97,14 @@ plt.close()
 # FIGURE 4: F1-Score Comparison (Final Epoch)
 # ============================================================================
 fig, ax = plt.subplots(figsize=(12, 6))
-type_f1 = [data[name][-1]['f1_type'] for name in model_names]
 severity_f1 = [data[name][-1]['f1_severity'] for name in model_names]
 cwe_f1 = [data[name][-1]['f1_cwe'] for name in model_names]
 
 x = np.arange(len(model_names))
-bars1 = ax.bar(x - width, type_f1, width, label='Type', color='#9467bd', alpha=0.8)
-bars2 = ax.bar(x, severity_f1, width, label='Severity', color='#8c564b', alpha=0.8)
-bars3 = ax.bar(x + width, cwe_f1, width, label='CWE', color='#e377c2', alpha=0.8)
+width = 0.35
+
+bars1 = ax.bar(x - width/2, severity_f1, width, label='Severity', color='#8c564b', alpha=0.8)
+bars2 = ax.bar(x + width/2, cwe_f1, width, label='CWE', color='#e377c2', alpha=0.8)
 
 ax.set_xlabel('Model', fontsize=12, fontweight='bold')
 ax.set_ylabel('Macro F1-Score', fontsize=12, fontweight='bold')
@@ -125,14 +123,14 @@ plt.close()
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
 
 # Precision
-type_prec = [data[name][-1]['precision_type'] for name in model_names]
 severity_prec = [data[name][-1]['precision_severity'] for name in model_names]
 cwe_prec = [data[name][-1]['precision_cwe'] for name in model_names]
 
 x = np.arange(len(model_names))
-ax1.bar(x - width, type_prec, width, label='Type', color='#1f77b4', alpha=0.8)
-ax1.bar(x, severity_prec, width, label='Severity', color='#ff7f0e', alpha=0.8)
-ax1.bar(x + width, cwe_prec, width, label='CWE', color='#2ca02c', alpha=0.8)
+width = 0.35
+
+ax1.bar(x - width/2, severity_prec, width, label='Severity', color='#ff7f0e', alpha=0.8)
+ax1.bar(x + width/2, cwe_prec, width, label='CWE', color='#2ca02c', alpha=0.8)
 ax1.set_xlabel('Model', fontsize=12, fontweight='bold')
 ax1.set_ylabel('Precision', fontsize=12, fontweight='bold')
 ax1.set_title('Precision Comparison', fontsize=13, fontweight='bold')
@@ -142,13 +140,11 @@ ax1.legend(fontsize=9)
 ax1.grid(True, axis='y', alpha=0.3)
 
 # Recall
-type_rec = [data[name][-1]['recall_type'] for name in model_names]
 severity_rec = [data[name][-1]['recall_severity'] for name in model_names]
 cwe_rec = [data[name][-1]['recall_cwe'] for name in model_names]
 
-ax2.bar(x - width, type_rec, width, label='Type', color='#1f77b4', alpha=0.8)
-ax2.bar(x, severity_rec, width, label='Severity', color='#ff7f0e', alpha=0.8)
-ax2.bar(x + width, cwe_rec, width, label='CWE', color='#2ca02c', alpha=0.8)
+ax2.bar(x - width/2, severity_rec, width, label='Severity', color='#ff7f0e', alpha=0.8)
+ax2.bar(x + width/2, cwe_rec, width, label='CWE', color='#2ca02c', alpha=0.8)
 ax2.set_xlabel('Model', fontsize=12, fontweight='bold')
 ax2.set_ylabel('Recall', fontsize=12, fontweight='bold')
 ax2.set_title('Recall Comparison', fontsize=13, fontweight='bold')
@@ -164,19 +160,17 @@ plt.close()
 # ============================================================================
 # FIGURE 6: Overall Performance Heatmap
 # ============================================================================
-fig, ax = plt.subplots(figsize=(10, 8))
+fig, ax = plt.subplots(figsize=(8, 8))
 
-metrics = ['Accuracy\nType', 'Accuracy\nSeverity', 'Accuracy\nCWE', 
-           'F1\nType', 'F1\nSeverity', 'F1\nCWE']
+metrics = ['Accuracy\nSeverity', 'Accuracy\nCWE', 
+           'F1\nSeverity', 'F1\nCWE']
 
 heatmap_data = []
 for name in model_names:
     final = data[name][-1]
     row = [
-        final['accuracy_type'] * 100,
         final['accuracy_severity'] * 100,
         final['accuracy_cwe'] * 100,
-        final['f1_type'] * 100,
         final['f1_severity'] * 100,
         final['f1_cwe'] * 100
     ]
@@ -206,24 +200,22 @@ plt.close()
 # ============================================================================
 # FIGURE 7: Best Model Performance Summary
 # ============================================================================
-fig, ax = plt.subplots(figsize=(10, 6))
+fig, ax = plt.subplots(figsize=(8, 6))
 
 best_model = 'SecureBERT'
 best_data = data[best_model][-1]
 
-categories = ['Type\nAccuracy', 'Severity\nAccuracy', 'CWE\nAccuracy',
-              'Type\nF1', 'Severity\nF1', 'CWE\nF1']
+categories = ['Severity\nAccuracy', 'CWE\nAccuracy',
+              'Severity\nF1', 'CWE\nF1']
 values = [
-    best_data['accuracy_type'] * 100,
     best_data['accuracy_severity'] * 100,
     best_data['accuracy_cwe'] * 100,
-    best_data['f1_type'] * 100,
     best_data['f1_severity'] * 100,
     best_data['f1_cwe'] * 100
 ]
 
-bars = ax.bar(categories, values, color=['#1f77b4', '#1f77b4', '#1f77b4', 
-                                          '#ff7f0e', '#ff7f0e', '#ff7f0e'], alpha=0.8)
+bars = ax.bar(categories, values, color=['#1f77b4', '#1f77b4', 
+                                          '#ff7f0e', '#ff7f0e'], alpha=0.8)
 
 for bar, val in zip(bars, values):
     height = bar.get_height()

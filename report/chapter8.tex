@@ -7,19 +7,19 @@ This research presents novel contributions to automated vulnerability assessment
 
 \section{Unified Multi-Task Architecture for Vulnerability Triage}
 
-Primary contribution: unified multi-task framework simultaneously predicting type, severity, and CWE from shared representations. While multi-task learning exists in NLP, this specific combination for vulnerabilities is novel.
+Primary contribution: unified multi-task framework simultaneously predicting severity and CWE from shared representations. While multi-task learning exists in NLP, this specific combination for vulnerabilities is novel.
 
 Conventional systems treat classifications independently. Our methodology recognizes interdependencies—attack mechanisms influence severity and weakness—and exploits relationships through shared learning.
 
-Empirical validation: multi-task achieves comparable/exceeding performance vs hypothetical single-task baselines with 1/3 parameters and training time.
+Empirical validation: multi-task achieves comparable/exceeding performance vs hypothetical single-task baselines with fewer parameters and training time.
 
 \section{Data-Driven Label Discovery Methodology}
 
 Significant innovation: fully automated, data-driven label discovery. Unlike systems with predefined taxonomies or manual rules, our methodology derives categories from empirical patterns.
 
-Type classification: frequency analysis on CWE distributions automatically identifies prevalent patterns. Threshold (≥60 samples) balances granularity vs reliability.
+\textbf{Type classification:} frequency analysis on CWE distributions automatically identifies prevalent patterns. Threshold (≥60 samples) balances granularity vs reliability.
 
-CWE classification: top-K selection (K=150) manages extensive taxonomy by focusing on prevalent weaknesses.
+\textbf{CWE classification:} top-K selection (K=150) manages extensive taxonomy by focusing on prevalent weaknesses.
 
 Advantages: automatic adaptation to evolving landscapes, eliminates manual engineering, guarantees alignment between schemes and data.
 

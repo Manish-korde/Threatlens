@@ -40,7 +40,7 @@ class BERTTokenizerWrapper:
     
     def encode(self, text):
         """Tokenize text for BERT"""
-        encoded = self.tokenizer.encode_plus(
+        encoded = self.tokenizer(
             text,
             add_special_tokens=True,
             max_length=self.max_length,

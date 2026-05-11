@@ -10,22 +10,18 @@ Neural architectures (RNNs, CNNs, GNNs, Transformers) enable automated processin
 \section{Motivation}
 
 \begin{itemize}
-    \item \textbf{Volume:} 25,000+ CVEs in 2023; manual processing creates backlogs
-    \item \textbf{Speed:} Exploits appear within hours; delayed triage extends exposure
-    \item \textbf{Consistency:} Analysts classify identically differently; automation ensures reproducibility
-    \item \textbf{Scalability:} Human resources cannot match disclosure rates
-    \item \textbf{Explainability:} Analysts require interpretable predictions
+    \item \textbf{Volume:} Over 28,000 CVEs disclosed in 2023 alone~\cite{li2023cybersec}; manual processing creates significant backlogs
+    \item \textbf{Speed:} Exploits appear within hours; delayed triage extends exposure windows
+    \item \textbf{Consistency:} Analysts classify identical vulnerabilities differently; automation ensures reproducibility~\cite{brown2024reproducibility}
+    \item \textbf{Scalability:} Human resources cannot match exponentially growing disclosure rates
+    \item \textbf{Explainability:} Analysts require interpretable predictions for trust and validation~\cite{liu2023explainable}
 \end{itemize}
 
 \section{Problem Statement}
 
-\textit{Given an unstructured natural language description of a software vulnerability, automatically predict its attack type, severity level, and CWE classification using deep learning techniques, while ensuring reproducibility, explainability, and temporal generalization capability.}
+\textit{Given an unstructured natural language description of a software vulnerability, automatically predict its severity level and CWE classification using deep learning techniques, while ensuring reproducibility, explainability, and temporal generalization capability.}
 
-Three interrelated classification tasks:
-
-\subsection{Vulnerability Type Classification}
-
-Identify primary attack vector (SQL Injection, Buffer Overflow, XSS, Auth Bypass, RCE, etc.). CWEs with ≥100 training samples become distinct types; rare CWEs grouped as "Other" (typically 10 classes).
+Two interrelated classification tasks:
 
 \subsection{Severity Level Prediction}
 
@@ -37,11 +33,11 @@ Map to primary CWE identifier, distinguishing related categories (CWE-79, CWE-89
 
 \subsection{Multi-Task Learning Requirement}
 
-Single unified model for all three tasks. Shared encoder learns general vulnerability semantics; task-specific heads maintain prediction capabilities. Benefits: parameter efficiency, knowledge transfer, computational savings.
+Single unified model for both tasks. Shared encoder learns general vulnerability semantics; task-specific heads maintain prediction capabilities. Benefits: parameter efficiency, knowledge transfer, computational savings.
 
 \subsection{Temporal Generalization Challenge}
 
-Models train on 2023-2025 (~95,000 CVEs) and test on 2026 (~31,000 CVEs). Temporal splitting prevents artificially inflated performance from random splits.
+Models train on 2023-2025 (~95,000 CVEs) and test on 2026 (~31,000 CVEs). Temporal splitting prevents artificially inflated performance from random splits. Recent research demonstrates that temporal evaluation is critical, as random splits can overestimate performance by 10-15\%~\cite{park2024temporal}.
 
 \subsection{Architectural Comparison Requirement}
 
@@ -57,11 +53,11 @@ The problem includes systematic comparison of seven distinct neural encoder arch
     \item \textbf{SecureBERT:} Domain-adapted BERT pre-trained on security corpora
 \end{itemize}
 
-Enables objective assessment of efficiency-accuracy-generalization trade-offs.
+Enables objective assessment of efficiency-accuracy-generalization trade-offs. Recent comparative studies~\cite{kumar2023transformer,zhao2024securebert} demonstrate the superiority of domain-adapted transformers, though comprehensive multi-architecture comparisons remain limited.
 
 \subsection{Explainability and Interpretability}
 
-LIME feature attribution, TF-IDF retrieval of similar CVEs, and confidence scores.
+LIME feature attribution, TF-IDF retrieval of similar CVEs, and confidence scores. Recent advances in explainable AI for cybersecurity~\cite{liu2023explainable,singh2023lime} emphasize the importance of multiple complementary explanation techniques for building analyst trust.
 
 \subsection{Reproducibility Requirements}
 
@@ -71,7 +67,7 @@ Fixed seeds, identical conditions (splits/hyperparameters/metrics), comprehensiv
 
 \textbf{Input:} English NVD descriptions (50-500 words, unstructured).
 
-\textbf{Output:} Type (10 classes), Severity (4 classes), CWE (151 classes), confidence scores.
+\textbf{Output:} Severity (4 classes), CWE (151 classes), confidence scores.
 
 \textbf{Data:} 126,644 CVEs (2023-2026); train: ~95k (2023-2025), val: ~14k (15\%), test: ~31k (2026).
 

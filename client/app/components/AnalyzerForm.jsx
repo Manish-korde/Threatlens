@@ -5,7 +5,11 @@ import { motion, AnimatePresence } from "motion/react";
 const MODEL_LABELS = {
   cnn: "CNN",
   lstm: "LSTM",
+  gru: "GRU",
+  rcnn: "RCNN",
+  textgcn: "TextGCN",
   bert: "BERT",
+  securebert: "SecureBERT",
   ensemble: "Ensemble (all)",
 };
 
@@ -182,7 +186,6 @@ function toMarkdown(result) {
   lines.push("");
   lines.push("## Summary");
   lines.push("");
-  lines.push(`- **Vulnerability Type:** ${s.vulnerability_type || "—"}`);
   lines.push(`- **Severity:** ${s.severity || "—"}`);
   lines.push(`- **CWE Category:** ${s.cwe || "—"}`);
   lines.push(`- **Confidence:** ${pct(s.confidence)}%`);
@@ -532,23 +535,6 @@ export default function AnalyzerForm() {
                       marginBottom: 8,
                     }}
                   >
-                    Vulnerability Type
-                  </p>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: "#fff" }}>
-                    {s.vulnerability_type}
-                  </p>
-                </div>
-                <div>
-                  <p
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.1em",
-                      color: "#888",
-                      marginBottom: 8,
-                    }}
-                  >
                     Severity
                   </p>
                   <SeverityBadge value={s.severity} />
@@ -645,11 +631,6 @@ export default function AnalyzerForm() {
                 marginBottom: 24,
               }}
             >
-              <ScoreCard
-                title="Type Scores"
-                scores={scores.vulnerability_type}
-                accent="#db0000"
-              />
               <ScoreCard
                 title="Severity Scores"
                 scores={scores.severity}

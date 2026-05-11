@@ -30,7 +30,7 @@ class SecureBERTTokenizerWrapper:
         self.max_length = max_length
     
     def encode(self, text):
-        encoded = self.tokenizer.encode_plus(
+        encoded = self.tokenizer(
             text,
             add_special_tokens=True,
             max_length=self.max_length,

@@ -24,16 +24,19 @@ class TFIDFRetrieval:
         self.corpus = None
         self.labels = None
         self.vectors = None
+        self.cve_metadata = None  # Store full CVE details
     
-    def fit(self, texts, labels):
+    def fit(self, texts, labels, cve_metadata=None):
         """
         Build TF-IDF index
         
         texts: list of CVE descriptions
         labels: dict with 'type', 'severity', 'cwe' arrays
+        cve_metadata: list of dicts with full CVE details (cve_id, cvss_score, etc.)
         """
         self.corpus = texts
         self.labels = labels
+        self.cve_metadata = cve_metadata or []
         
         # Fit and transform corpus
         self.vectors = self.vectorizer.fit_transform(texts)
@@ -62,14 +65,29 @@ class TFIDFRetrieval:
         
         results = []
         for idx in top_k_idx:
-            results.append({
-                'index': int(idx),
-                'similarity': float(similarities[idx]),
-                'text': self.corpus[idx][:200] + '...',  # truncate for display
-                'type': self.labels['type'][idx],
-                'severity': self.labels['severity'][idx],
-                'cwe': self.labels['cwe'][idx]
-            })
+            # Get metadata if available
+            if self.cve_metadata and idx < len(self.cve_metadata):
+                meta = self.cve_metadata[idx]
+                results.append({
+                    'cve_id': meta.get('cve_id', f'CVE-{idx}'),
+                    'similarity': float(similarities[idx]),
+                    'description': self.corpus[idx],
+                    'vuln_type': self.labels['type'][idx],
+                    'cvss_severity': self.labels['severity'][idx],
+                    'cvss_score': meta.get('cvss_score', 0.0),
+                    'primary_cwe': self.labels['cwe'][idx]
+                })
+            else:
+                # Fallback if no metadata
+                results.append({
+                    'cve_id': f'CVE-{idx}',
+                    'similarity': float(similarities[idx]),
+                    'description': self.corpus[idx],
+                    'vuln_type': self.labels['type'][idx],
+                    'cvss_severity': self.labels['severity'][idx],
+                    'cvss_score': 0.0,
+                    'primary_cwe': self.labels['cwe'][idx]
+                })
         
         return results
     

@@ -3,20 +3,18 @@
 
 \section{Problem Formalization}
 
-Input sequence $\mathbf{x} = (x_1, \ldots, x_L)$ where $x_i \in \{1, \ldots, |V|\}$, $L$ = sequence length. Learn three mappings:
+Input sequence $\mathbf{x} = (x_1, \ldots, x_L)$ where $x_i \in \{1, \ldots, |V|\}$, $L$ = sequence length. Learn two mappings:
 
 \begin{align}
-f_{type}: \mathbb{R}^{L \times |V|} &\rightarrow \{1, 2, \ldots, C_{type}\} \\
 f_{severity}: \mathbb{R}^{L \times |V|} &\rightarrow \{1, 2, \ldots, C_{severity}\} \\
 f_{cwe}: \mathbb{R}^{L \times |V|} &\rightarrow \{1, 2, \ldots, C_{cwe}\}
 \end{align}
 
-where $C_{type} = 10$, $C_{severity} = 4$, $C_{cwe} = 151$.
+where $C_{severity} = 4$, $C_{cwe} = 151$.
 
 Multi-task architecture factorizes each function: shared encoder $g$ extracts representations, task-specific classifiers $h_{task}$ produce predictions:
 
 \begin{align}
-f_{type}(\mathbf{x}) &= h_{type}(g(\mathbf{x})) \\
 f_{severity}(\mathbf{x}) &= h_{severity}(g(\mathbf{x})) \\
 f_{cwe}(\mathbf{x}) &= h_{cwe}(g(\mathbf{x}))
 \end{align}
@@ -236,7 +234,7 @@ where $\hat{y}_{task,c}$ is predicted probability for class $c$.
 Combine cross-entropy losses:
 
 \begin{equation}
-\mathcal{L}_{total} = \mathcal{L}_{type} + \mathcal{L}_{severity} + \mathcal{L}_{cwe}
+\mathcal{L}_{total} = \mathcal{L}_{severity} + \mathcal{L}_{cwe}
 \end{equation}
 
 Each task loss:
@@ -250,10 +248,10 @@ where $N$ = batch size, $y_{i,c}^{task} \in \{0,1\}$ is one-hot ground truth, $\
 Uniform weighting treats tasks equally. Gradient w.r.t. shared encoder $\theta_g$:
 
 \begin{equation}
-\frac{\partial \mathcal{L}_{total}}{\partial \theta_g} = \sum_{task \in \{type, severity, cwe\}} \frac{\partial \mathcal{L}_{task}}{\partial \theta_g}
+\frac{\partial \mathcal{L}_{total}}{\partial \theta_g} = \sum_{task \in \{severity, cwe\}} \frac{\partial \mathcal{L}_{task}}{\partial \theta_g}
 \end{equation}
 
-Ensures all tasks contribute to encoder updates, facilitating knowledge transfer~\cite{caruana1997,ruder2017}.
+Ensures both tasks contribute to encoder updates, facilitating knowledge transfer.
 
 \section{Training Algorithm}
 
@@ -267,10 +265,8 @@ For batch $\{\mathbf{x}^{(1)}, \ldots, \mathbf{x}^{(N)}\}$:
 \FOR{each sample $i \in \{1, \ldots, N\}$}
     \STATE $\mathbf{E}^{(i)} \gets \text{EmbeddingLayer}(\mathbf{x}^{(i)})$
     \STATE $\mathbf{h}^{(i)} \gets \text{Encoder}(\mathbf{E}^{(i)})$ \COMMENT{Shared representation}
-    \STATE $\mathbf{z}_{type}^{(i)} \gets \text{TypeHead}(\mathbf{h}^{(i)})$
     \STATE $\mathbf{z}_{severity}^{(i)} \gets \text{SeverityHead}(\mathbf{h}^{(i)})$
     \STATE $\mathbf{z}_{cwe}^{(i)} \gets \text{CWEHead}(\mathbf{h}^{(i)})$
-    \STATE $\hat{\mathbf{y}}_{type}^{(i)} \gets \text{Softmax}(\mathbf{z}_{type}^{(i)})$
     \STATE $\hat{\mathbf{y}}_{severity}^{(i)} \gets \text{Softmax}(\mathbf{z}_{severity}^{(i)})$
     \STATE $\hat{\mathbf{y}}_{cwe}^{(i)} \gets \text{Softmax}(\mathbf{z}_{cwe}^{(i)})$
 \ENDFOR
@@ -322,10 +318,9 @@ Bias correction compensates for initialization bias.
 \FOR{$epoch \in \{1, \ldots, E_{max}\}$}
     \FOR{each minibatch $\mathcal{B}$ in training data}
         \STATE $\mathcal{L}_{batch} \gets 0$
-        \FOR{$(\mathbf{x}, y_{type}, y_{severity}, y_{cwe}) \in \mathcal{B}$}
-            \STATE $\hat{y}_{type}, \hat{y}_{severity}, \hat{y}_{cwe} \gets \text{ForwardPass}(\mathbf{x})$
-            \STATE $\mathcal{L}_{batch} \gets \mathcal{L}_{batch} + \text{CrossEntropy}(\hat{y}_{type}, y_{type})$
-            \STATE \hspace{3.5cm} $+ \text{CrossEntropy}(\hat{y}_{severity}, y_{severity})$
+        \FOR{$(\mathbf{x}, y_{severity}, y_{cwe}) \in \mathcal{B}$}
+            \STATE $\hat{y}_{severity}, \hat{y}_{cwe} \gets \text{ForwardPass}(\mathbf{x})$
+            \STATE $\mathcal{L}_{batch} \gets \mathcal{L}_{batch} + \text{CrossEntropy}(\hat{y}_{severity}, y_{severity})$
             \STATE \hspace{3.5cm} $+ \text{CrossEntropy}(\hat{y}_{cwe}, y_{cwe})$
         \ENDFOR
         \STATE $\mathbf{g} \gets \nabla_\theta \mathcal{L}_{batch}$

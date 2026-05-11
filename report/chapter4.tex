@@ -19,7 +19,7 @@ The system architecture follows a modular pipeline design with six primary modul
 
 \section{Multi-Task Learning Architecture}
 
-The core of the system is a multi-task learning architecture that simultaneously predicts three related attributes from a single input. This architecture employs hard parameter sharing, where a single encoder processes the input and multiple task-specific heads produce predictions.
+The core of the system is a multi-task learning architecture that simultaneously predicts two related attributes from a single input. This architecture employs hard parameter sharing, where a single encoder processes the input and multiple task-specific heads produce predictions.
 
 \subsection{Shared Encoder Design}
 
@@ -38,25 +38,23 @@ The shared encoder transforms variable-length text sequences into fixed-dimensio
 
 \subsection{Task-Specific Prediction Heads}
 
-Three separate prediction heads transform the shared encoder output into task-specific predictions. Each head consists of a two-layer feedforward network with ReLU activation and dropout for regularization.
+Two separate prediction heads transform the shared encoder output into task-specific predictions. Each head consists of a two-layer feedforward network with ReLU activation and dropout for regularization.
 
-The \textbf{vulnerability type head} maps encoder output through a hidden layer (dimension reduced by half) to 150 logits corresponding to the discovered vulnerability types. A softmax activation converts logits to a probability distribution over types. During training, cross-entropy loss measures the discrepancy between predicted probabilities and true labels. During inference, the class with highest probability is selected as the prediction.
-
-The \textbf{severity head} maps encoder output through a hidden layer to 4 logits corresponding to LOW, MEDIUM, HIGH, and CRITICAL severity levels. The same softmax and cross-entropy approach is used. The ordinal nature of severity levels (LOW < MEDIUM < HIGH < CRITICAL) is not explicitly encoded in the architecture, but the model can learn this ordering from data patterns.
+The \textbf{severity head} maps encoder output through a hidden layer to 4 logits corresponding to LOW, MEDIUM, HIGH, and CRITICAL severity levels. A softmax activation converts logits to a probability distribution. During training, cross-entropy loss measures the discrepancy between predicted probabilities and true labels. During inference, the class with highest probability is selected as the prediction. The ordinal nature of severity levels (LOW < MEDIUM < HIGH < CRITICAL) is not explicitly encoded in the architecture, but the model can learn this ordering from data patterns.
 
 The \textbf{CWE head} maps encoder output through a hidden layer to 150 logits corresponding to the top 150 CWEs. This is the most challenging task due to the large number of classes and fine-grained distinctions between related CWEs. The same softmax and cross-entropy approach is used, but the larger output dimension increases the head's parameter count.
 
-All three heads operate independently on the shared encoder representation. There is no direct interaction between heads during forward propagation. However, during backpropagation, gradients from all three loss terms flow back through the shared encoder, allowing all tasks to influence the learned representations.
+Both heads operate independently on the shared encoder representation. There is no direct interaction between heads during forward propagation. However, during backpropagation, gradients from both loss terms flow back through the shared encoder, allowing both tasks to influence the learned representations.
 
 \subsection{Multi-Task Loss Formulation}
 
 The multi-task loss combines individual task losses into a single objective through unweighted summation:
 
 \begin{equation}
-\mathcal{L}_{total} = \mathcal{L}_{type} + \mathcal{L}_{severity} + \mathcal{L}_{cwe}
+\mathcal{L}_{total} = \mathcal{L}_{severity} + \mathcal{L}_{cwe}
 \end{equation}
 
-This treats all tasks as equally important. Each component loss is standard cross-entropy:
+This treats both tasks as equally important. Each component loss is standard cross-entropy:
 
 \begin{equation}
 \mathcal{L}_{task} = -\frac{1}{N}\sum_{i=1}^{N} \sum_{c=1}^{C} y_{i,c} \log(\hat{y}_{i,c})
