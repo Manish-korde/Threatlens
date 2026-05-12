@@ -16,6 +16,7 @@ class Config:
     BATCH_SIZE = 32
     LEARNING_RATE = 0.001
     EPOCHS = 10
+    TRAIN_VAL_SPLIT = 0.85  # 85% train, 15% val
     
     # Model architectures
     EMBED_DIM = 128
