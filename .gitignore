@@ -9,6 +9,7 @@ python/checkpoints/*.pth
 server/checkpoints/**/*.pt
 server/checkpoints/**/*.pth
 server/checkpoints/**/*.pkl
+model files/
 
 # Raw data files (too large)
 server/data/raw/*.json

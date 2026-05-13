@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { apiUrl } from "../lib/api";
 
 const MODEL_LABELS = {
   cnn: "CNN",
@@ -233,7 +234,7 @@ export default function AnalyzerForm() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/models", { cache: "no-store" });
+        const res = await fetch(apiUrl("/models"), { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
@@ -257,7 +258,7 @@ export default function AnalyzerForm() {
     setError("");
     setResult(null);
     try {
-      const res = await fetch("http://127.0.0.1:8000/analyze", {
+      const res = await fetch(apiUrl("/analyze"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description: text.trim(), model }),

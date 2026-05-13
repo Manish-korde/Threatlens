@@ -1,20 +1,13 @@
 "use client";
 import * as React from "react";
 import { motion } from "motion/react";
+import { apiUrl } from "../lib/api";
 
 export default function ArchitectureDiagram() {
   const [health, setHealth] = React.useState(null);
 
   React.useEffect(() => {
-    fetch("http://127.0.0.1:8000/health", { cache: "no-store" })
-      .then((r) => r.json())
-      .catch(() => null)
-      .then(setHealth);
-  }, []);
-  const [health, setHealth] = React.useState(null);
-
-  React.useEffect(() => {
-    fetch("http://127.0.0.1:8000/health", { cache: "no-store" })
+    fetch(apiUrl("/health"), { cache: "no-store" })
       .then((r) => r.json())
       .catch(() => null)
       .then(setHealth);

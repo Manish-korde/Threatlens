@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { apiUrl } from "../lib/api";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -22,7 +23,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const check = () =>
-      fetch("http://127.0.0.1:8000/health", { cache: "no-store" })
+      fetch(apiUrl("/health"), { cache: "no-store" })
         .then((r) => r.json())
         .then((d) => setApiStatus(d?.status === "ok"))
         .catch(() => setApiStatus(false));

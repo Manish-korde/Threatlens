@@ -4,6 +4,11 @@ All hyperparameters in one place - no hardcoded values in code
 """
 
 class Config:
+    # Remote model source used when checkpoints are not present locally
+    DRIVE_MODELS_FOLDER_URL = ""
+    DRIVE_MODELS_DOWNLOAD_DIR = "checkpoints"
+    DRIVE_MODELS_NAME = "Models_all"
+
     # Data preprocessing
     MAX_VOCAB_SIZE = 50000
     MAX_SEQ_LENGTH = 256

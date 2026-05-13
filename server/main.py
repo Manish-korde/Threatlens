@@ -5,6 +5,8 @@ import torch
 from pathlib import Path
 import sys
 import time
+import os
+import shutil
 from collections import Counter
 import pandas as pd
 
@@ -24,6 +26,7 @@ from models.bert import BERTEncoder, BERTTokenizerWrapper
 from models.securebert import SecureBERTEncoder, SecureBERTTokenizerWrapper
 from models.multitask import MultiTaskModel
 from ensemble.ensemble import EnsemblePredictor
+from config import Config
 
 app = FastAPI(title="CVE Vulnerability Triage API")
 
@@ -44,6 +47,50 @@ tfidf_retrieval = None
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 df_global = None
 
+
+def ensure_checkpoints_available(checkpoint_dir: Path) -> None:
+    """Download checkpoints from Google Drive if the local folder is empty."""
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    required = [
+        "preprocessor.pkl",
+        "labels.pkl",
+        "cnn_best.pt",
+        "lstm_best.pt",
+        "gru_best.pt",
+        "rcnn_best.pt",
+        "securebert_best.pt",
+        "textgcn_best.pt",
+        "bert_best.pt",
+    ]
+    if all((checkpoint_dir / name).exists() for name in required):
+        return
+
+    drive_url = os.getenv("DRIVE_MODELS_FOLDER_URL", Config.DRIVE_MODELS_FOLDER_URL).strip()
+    if not drive_url:
+        return
+
+    try:
+        import gdown
+    except ImportError as exc:
+        raise RuntimeError(
+            "gdown is required to download model files from Google Drive. "
+            "Install server requirements first."
+        ) from exc
+
+    temp_dir = checkpoint_dir.parent / "_drive_models_tmp"
+    if temp_dir.exists():
+        shutil.rmtree(temp_dir, ignore_errors=True)
+    temp_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"Downloading model files from Google Drive into {temp_dir}...")
+    gdown.download_folder(url=drive_url, output=str(temp_dir), quiet=False, use_cookies=False)
+
+    for item in temp_dir.iterdir():
+        target = checkpoint_dir / item.name
+        if item.is_file():
+            shutil.copy2(item, target)
+    shutil.rmtree(temp_dir, ignore_errors=True)
+
 class PredictRequest(BaseModel):
     description: str
     model: str = 'auto'  # auto, cnn, lstm, gru, rcnn, textgcn, bert, securebert, ensemble, tfidf
@@ -62,6 +109,7 @@ async def load_models():
     
     # Load saved preprocessor and labels if they exist (from training)
     checkpoint_dir = Path('checkpoints')
+    ensure_checkpoints_available(checkpoint_dir)
     preprocessor_path = checkpoint_dir / 'preprocessor.pkl'
     labels_path = checkpoint_dir / 'labels.pkl'
     
